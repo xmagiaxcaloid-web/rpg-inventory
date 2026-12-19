@@ -1,0 +1,2186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1a1410" />
+  <meta name="description" content="RPG Inventory — Aplicativo PWA offline-first de inventário medieval personalizável, equipamentos, economia, trocas e compartilhamento." />
+  <title>RPG Inventory — Grimório & Mochila</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-app: #120e0b;
+      --bg-panel: #1c1612;
+      --bg-panel-2: #261e18;
+      --bg-slot: #15100d;
+      --text-main: #f3ead8;
+      --text-muted: #b8a78c;
+      --accent: #d4a14a;
+      --accent-soft: rgba(212, 161, 74, 0.16);
+      --border-slot: #4a3926;
+      --border-frame: #6b4f2d;
+      --font-display: 'Cinzel', Georgia, serif;
+      --font-body: 'Crimson Pro', Georgia, serif;
+      --texture-opacity: 0.14;
+    }
+
+    body[data-theme="light"] {
+      --bg-app: #efe6d5;
+      --bg-panel: #fbf6ec;
+      --bg-panel-2: #f3ead8;
+      --bg-slot: #e8dcc6;
+      --text-main: #231911;
+      --text-muted: #675440;
+      --accent: #9a5b13;
+      --accent-soft: rgba(154, 91, 19, 0.14);
+      --border-slot: #bfa782;
+      --border-frame: #8f6c3d;
+      --texture-opacity: 0.22;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .parchment-texture {
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(212, 161, 74, var(--texture-opacity)), transparent 42%),
+        radial-gradient(circle at 85% 80%, rgba(139, 92, 42, calc(var(--texture-opacity) * 0.8)), transparent 48%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 2px, transparent 2px, transparent 8px);
+    }
+
+    .font-display { font-family: var(--font-display); }
+    .font-body { font-family: var(--font-body); }
+
+    .rpg-panel {
+      background: linear-gradient(180deg, var(--bg-panel) 0%, var(--bg-panel-2) 100%);
+      border: 1px solid var(--border-frame);
+      box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.08), 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .rpg-slot {
+      background: var(--bg-slot);
+      border: 1.5px solid var(--border-slot);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .rpg-slot:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--accent-soft);
+    }
+
+    .rpg-slot.drag-over {
+      border-color: #f5d07a;
+      box-shadow: 0 0 16px rgba(245, 208, 122, 0.45);
+      transform: scale(1.03);
+    }
+
+    .rpg-btn {
+      background: linear-gradient(180deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 72%, black) 100%);
+      color: #16100a;
+      font-family: var(--font-display);
+      font-weight: 700;
+      border: 1px solid color-mix(in srgb, var(--accent) 40%, white);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .rpg-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .rpg-btn:active { transform: translateY(0); }
+
+    .rpg-btn-ghost {
+      background: var(--bg-panel-2);
+      color: var(--text-main);
+      border: 1px solid var(--border-frame);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .rpg-btn-ghost:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.94) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .animate-pop { animation: popIn 0.2s ease-out; }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-app); }
+    ::-webkit-scrollbar-thumb { background: var(--border-frame); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+ /* === Responsividade Mobile - RPG Inventory === */
+@media (max-width: 768px) {
+  body {
+    overflow-x: hidden;
+  }
+
+  /* Topo e seletor de personagem */
+  header,
+  .topbar,
+  .header-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Abas principais em trilho rolável sem quebrar feio */
+  nav,
+  .tabs,
+  .nav-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+
+  nav::-webkit-scrollbar,
+  .tabs::-webkit-scrollbar,
+  .nav-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  nav button,
+  .tabs button,
+  .nav-tabs button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  /* Faixa de stats (Personagem, Classe, Nível, Carga, Equipados, PO) */
+  .stats-grid,
+  .status-bar,
+  .summary-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  /* Barra de filtros */
+  .filters,
+  .toolbar,
+  .search-row {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+
+  .filters input[type="search"],
+  .filters input[type="text"],
+  .toolbar input[type="search"],
+  .toolbar input[type="text"] {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  /* Grade de slots da mochila */
+  .inventory-grid,
+  .slots-grid,
+  .bag-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .inventory-grid,
+  .slots-grid,
+  .bag-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+ </style>
+</head>
+<body class="parchment-texture" data-theme="dark">
+  <div id="app" class="min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 rpg-panel border-x-0 border-t-0 px-3 sm:px-6 py-3">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl flex items-center justify-center text-2xl rpg-slot" style="border-color: var(--accent);">
+            ⚔️
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-display text-lg sm:text-xl font-bold tracking-wide" style="color: var(--accent);">RPG Inventory</h1>
+              <span id="pwaStatusBadge" class="text-[11px] px-2 py-0.5 rounded-full border" style="border-color: var(--border-frame); color: var(--text-muted);">Offline-First</span>
+            </div>
+            <p class="text-xs sm:text-sm" style="color: var(--text-muted);">Grimório & Mochila • Persistência Local (IndexedDB)</p>
+          </div>
+        </div>
+
+        <!-- Active Character Switcher + Quick Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="characterSelect" aria-label="Selecionar personagem" class="rpg-btn-ghost rounded-lg px-3 py-2 text-sm font-medium outline-none"></select>
+          <button id="btnInstallPwa" class="hidden rpg-btn-ghost rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold">Instalar PWA</button>
+          <button id="btnNewItemTop" class="rpg-btn rounded-lg px-3.5 py-2 text-xs sm:text-sm">+ Novo Item</button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="max-w-7xl mx-auto mt-3 flex items-center gap-1.5 overflow-x-auto pb-1" aria-label="Navegação principal">
+        <button data-tab="inventory" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-display font-semibold whitespace-nowrap">🎒 Inventário</button>
+        <button data-tab="equipment" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-display font-semibold whitespace-nowrap">🛡️ Equipamentos</button>
+        <button data-tab="economy" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-display font-semibold whitespace-nowrap">🪙 Economia</button>
+        <button data-tab="share" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-display font-semibold whitespace-nowrap">🔗 Compartilhar & Trocar</button>
+        <button data-tab="character" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-display font-semibold whitespace-nowrap">🧙 Personagem</button>
+        <button data-tab="customize" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-display font-semibold whitespace-nowrap">🎨 Personalização</button>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
+      <!-- Character Summary Strip -->
+      <section id="summaryStrip" class="rpg-panel rounded-2xl p-3.5 sm:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></section>
+
+      <!-- TAB 1: INVENTORY -->
+      <section id="tab-inventory" class="tab-panel space-y-4">
+        <div class="rpg-panel rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="bagsBar" class="flex flex-wrap items-center gap-2"></div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnAddBag" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">+ Nova Bolsa</button>
+              <button id="btnResizeBag" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Capacidade</button>
+              <button id="btnSortBag" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Organizar</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            <input id="searchInput" type="search" placeholder="Pesquisar item por nome..." class="rpg-slot rounded-lg px-3 py-2 text-sm outline-none lg:col-span-2" style="color: var(--text-main);" />
+            <select id="filterCategory" class="rpg-slot rounded-lg px-3 py-2 text-sm outline-none" style="color: var(--text-main);"></select>
+            <select id="filterRarity" class="rpg-slot rounded-lg px-3 py-2 text-sm outline-none" style="color: var(--text-main);"></select>
+            <div class="flex items-center gap-1.5">
+              <button id="filterFavBtn" class="rpg-btn-ghost flex-1 rounded-lg px-2.5 py-2 text-xs font-semibold">★ Favoritos</button>
+              <div class="flex rounded-lg overflow-hidden border" style="border-color: var(--border-frame);">
+                <button data-view="grid" class="view-btn px-2.5 py-2 text-xs" title="Grade">⊞</button>
+                <button data-view="list" class="view-btn px-2.5 py-2 text-xs" title="Lista">☰</button>
+                <button data-view="category" class="view-btn px-2.5 py-2 text-xs" title="Categorias">❖</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="inventoryContainer" class="rpg-panel rounded-2xl p-4"></div>
+      </section>
+
+      <!-- TAB 2: EQUIPMENT -->
+      <section id="tab-equipment" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 rpg-panel rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display text-lg font-bold" style="color: var(--accent);">Equipamentos do Personagem</h2>
+              <p class="text-sm" style="color: var(--text-muted);">Arraste itens do inventário ou clique em um espaço para equipar/remover.</p>
+            </div>
+            <button id="btnAddEquipSlot" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">+ Espaço Personalizado</button>
+          </div>
+          <div id="equipmentSlotsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="rpg-panel rounded-2xl p-4 space-y-3">
+            <h3 class="font-display text-base font-bold" style="color: var(--accent);">Atributos Totais Equipados</h3>
+            <div id="equippedStatsList" class="space-y-2 text-sm"></div>
+          </div>
+          <div class="rpg-panel rounded-2xl p-4 space-y-3">
+            <h3 class="font-display text-base font-bold" style="color: var(--accent);">Equipar Rápido da Mochila</h3>
+            <div id="equippableItemsList" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ECONOMY -->
+      <section id="tab-economy" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="rpg-panel rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display text-lg font-bold" style="color: var(--accent);">Moedas do Personagem</h2>
+            <button id="btnAddCurrency" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">+ Tipo de Moeda</button>
+          </div>
+          <div id="currenciesList" class="space-y-2.5"></div>
+
+          <form id="txForm" class="pt-3 border-t space-y-2.5" style="border-color: var(--border-frame);">
+            <h3 class="font-display text-sm font-bold">Registrar Transação</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="txType" class="rpg-slot rounded-lg px-2.5 py-2 text-sm" style="color: var(--text-main);">
+                <option value="add">Adicionar / Receber</option>
+                <option value="remove">Gastar / Pagar</option>
+                <option value="buy">Compra de Item</option>
+                <option value="sell">Venda de Item</option>
+              </select>
+              <select id="txCurrency" class="rpg-slot rounded-lg px-2.5 py-2 text-sm" style="color: var(--text-main);"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="txAmount" type="number" step="any" min="0.01" placeholder="Quantidade" required class="rpg-slot rounded-lg px-3 py-2 text-sm" style="color: var(--text-main);" />
+              <input id="txNote" type="text" placeholder="Descrição (ex: Taverna)" class="rpg-slot rounded-lg px-3 py-2 text-sm" style="color: var(--text-main);" />
+            </div>
+            <button type="submit" class="rpg-btn w-full rounded-lg py-2 text-sm">Confirmar Transação</button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 rpg-panel rounded-2xl p-4 sm:p-5 space-y-3">
+          <h2 class="font-display text-lg font-bold" style="color: var(--accent);">Livro-Razão (Compras, Vendas e Ajustes)</h2>
+          <div id="transactionsLog" class="space-y-2 max-h-[520px] overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SHARE & TRADE -->
+      <section id="tab-share" class="tab-panel hidden space-y-5">
+        <div class="rpg-panel rounded-2xl p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display text-lg font-bold" style="color: var(--accent);">Compartilhamento entre Jogadores</h2>
+              <p class="text-sm" style="color: var(--text-muted);">Envie itens por Rede Local (BroadcastChannel + WebSocket opcional), Bluetooth, QR Code, Código ou JSON.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5" id="shareSubTabs">
+              <button data-sub="lan" class="share-sub rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Rede Local (LAN)</button>
+              <button data-sub="bt" class="share-sub rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Bluetooth</button>
+              <button data-sub="qr" class="share-sub rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">QR Code</button>
+              <button data-sub="code" class="share-sub rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Código</button>
+              <button data-sub="json" class="share-sub rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">JSON / Backup</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="space-y-2">
+              <label class="text-xs font-display uppercase tracking-wider" style="color: var(--text-muted);">Selecionar Item para Compartilhar</label>
+              <select id="shareItemSelect" class="rpg-slot w-full rounded-lg px-3 py-2 text-sm" style="color: var(--text-main);"></select>
+              <div id="shareItemPreview" class="rpg-slot rounded-xl p-3 text-sm space-y-1"></div>
+            </div>
+            <div id="shareSubContent" class="lg:col-span-2 rpg-slot rounded-xl p-4 space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- Trade Workbench -->
+        <div class="rpg-panel rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display text-lg font-bold" style="color: var(--accent);">Sistema de Troca de Itens (Bancada Dupla)</h2>
+              <p class="text-sm" style="color: var(--text-muted);">Ambos os lados precisam confirmar. Atualização atômica sem duplicação, com opção de desfazer.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnTradeSyncRoom" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Sincronizar Aba (LAN)</button>
+              <button id="btnTradeCancel" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Cancelar Troca</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rpg-slot rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold">Jogador A (Você)</h3>
+                <label class="flex items-center gap-1.5 text-xs cursor-pointer">
+                  <input id="tradeConfirmA" type="checkbox" class="accent-amber-500" /> Confirmar A
+                </label>
+              </div>
+              <select id="tradeAddA" class="rpg-panel w-full rounded-lg px-3 py-2 text-sm" style="color: var(--text-main);"></select>
+              <div id="tradeListA" class="space-y-1.5 min-h-[110px]"></div>
+            </div>
+
+            <div class="rpg-slot rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <input id="tradeNameB" type="text" value="Jogador B (Convidado)" class="rpg-panel rounded px-2 py-1 text-sm font-display font-bold w-48" style="color: var(--text-main);" />
+                <label class="flex items-center gap-1.5 text-xs cursor-pointer">
+                  <input id="tradeConfirmB" type="checkbox" class="accent-amber-500" /> Confirmar B
+                </label>
+              </div>
+              <div class="flex gap-2">
+                <input id="tradeCustomBName" type="text" placeholder="Nome do item oferecido por B" class="rpg-panel flex-1 rounded-lg px-3 py-2 text-sm" style="color: var(--text-main);" />
+                <input id="tradeCustomBQty" type="number" min="1" value="1" class="rpg-panel w-20 rounded-lg px-2 py-2 text-sm" style="color: var(--text-main);" />
+                <button id="btnTradeAddB" class="rpg-btn-ghost rounded-lg px-3 py-2 text-xs font-semibold">+ Oferta</button>
+              </div>
+              <div id="tradeListB" class="space-y-1.5 min-h-[110px]"></div>
+            </div>
+          </div>
+
+          <button id="btnExecuteTrade" class="rpg-btn w-full rounded-xl py-3 text-sm">Concluir Troca (Requer Ambas Confirmações)</button>
+        </div>
+      </section>
+
+      <!-- TAB 5: CHARACTERS -->
+      <section id="tab-character" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="rpg-panel rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display text-lg font-bold" style="color: var(--accent);">Personagens</h2>
+            <button id="btnCreateCharacter" class="rpg-btn rounded-lg px-3 py-1.5 text-xs">+ Novo</button>
+          </div>
+          <div id="charactersList" class="space-y-2"></div>
+        </div>
+
+        <form id="characterForm" class="lg:col-span-2 rpg-panel rounded-2xl p-4 sm:p-5 space-y-4">
+          <h2 class="font-display text-lg font-bold" style="color: var(--accent);">Ficha do Personagem Atual</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="space-y-1 text-sm">
+              <span style="color: var(--text-muted);">Nome do personagem</span>
+              <input id="charName" type="text" class="rpg-slot w-full rounded-lg px-3 py-2" style="color: var(--text-main);" />
+            </label>
+            <label class="space-y-1 text-sm">
+              <span style="color: var(--text-muted);">Avatar (Emoji ou URL/DataURL)</span>
+              <input id="charAvatar" type="text" placeholder="🧙‍♂️" class="rpg-slot w-full rounded-lg px-3 py-2" style="color: var(--text-main);" />
+            </label>
+            <label class="space-y-1 text-sm">
+              <span style="color: var(--text-muted);">Classe</span>
+              <input id="charClass" type="text" placeholder="Patrulheiro, Guerreiro..." class="rpg-slot w-full rounded-lg px-3 py-2" style="color: var(--text-main);" />
+            </label>
+            <label class="space-y-1 text-sm">
+              <span style="color: var(--text-muted);">Raça</span>
+              <input id="charRace" type="text" placeholder="Humano, Elfo, Anão..." class="rpg-slot w-full rounded-lg px-3 py-2" style="color: var(--text-main);" />
+            </label>
+            <label class="space-y-1 text-sm">
+              <span style="color: var(--text-muted);">Nível</span>
+              <input id="charLevel" type="number" min="1" class="rpg-slot w-full rounded-lg px-3 py-2" style="color: var(--text-main);" />
+            </label>
+            <label class="space-y-1 text-sm">
+              <span style="color: var(--text-muted);">Capacidade Máxima de Peso (kg)</span>
+              <input id="charMaxWeight" type="number" min="0" step="0.5" class="rpg-slot w-full rounded-lg px-3 py-2" style="color: var(--text-main);" />
+            </label>
+          </div>
+          <label class="block space-y-1 text-sm">
+            <span style="color: var(--text-muted);">Descrição / História</span>
+            <textarea id="charDesc" rows="3" class="rpg-slot w-full rounded-lg px-3 py-2" style="color: var(--text-main);"></textarea>
+          </label>
+          <div class="flex flex-wrap gap-2">
+            <button type="submit" class="rpg-btn rounded-lg px-5 py-2 text-sm">Salvar Personagem</button>
+            <button type="button" id="btnDeleteCharacter" class="rpg-btn-ghost rounded-lg px-4 py-2 text-sm text-rose-400">Excluir Personagem</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 6: CUSTOMIZATION -->
+      <section id="tab-customize" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="rpg-panel rounded-2xl p-4 sm:p-5 space-y-4">
+          <h2 class="font-display text-lg font-bold" style="color: var(--accent);">Tema, Cores e Tipografia</h2>
+          <div class="grid grid-cols-3 gap-2">
+            <button data-theme-choice="light" class="theme-btn rpg-btn-ghost rounded-lg py-2.5 text-sm font-semibold">☀️ Claro</button>
+            <button data-theme-choice="dark" class="theme-btn rpg-btn-ghost rounded-lg py-2.5 text-sm font-semibold">🌑 Escuro</button>
+            <button data-theme-choice="custom" class="theme-btn rpg-btn-ghost rounded-lg py-2.5 text-sm font-semibold">✨ Personalizado</button>
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <label class="space-y-1">
+              <span style="color: var(--text-muted);">Cor de Destaque</span>
+              <input id="customAccent" type="color" class="w-full h-10 rounded-lg cursor-pointer bg-transparent" />
+            </label>
+            <label class="space-y-1">
+              <span style="color: var(--text-muted);">Fundo Principal</span>
+              <input id="customBg" type="color" class="w-full h-10 rounded-lg cursor-pointer bg-transparent" />
+            </label>
+            <label class="space-y-1">
+              <span style="color: var(--text-muted);">Borda dos Espaços</span>
+              <input id="customSlotBorder" type="color" class="w-full h-10 rounded-lg cursor-pointer bg-transparent" />
+            </label>
+            <label class="space-y-1">
+              <span style="color: var(--text-muted);">Fonte de Títulos</span>
+              <select id="customFont" class="rpg-slot w-full rounded-lg px-2.5 py-2" style="color: var(--text-main);">
+                <option value="'Cinzel', Georgia, serif">Cinzel (Medieval)</option>
+                <option value="'Crimson Pro', Georgia, serif">Crimson Pro (Grimório)</option>
+                <option value="'Inter', system-ui, sans-serif">Inter (Moderna)</option>
+              </select>
+            </label>
+          </div>
+          <label class="flex items-center gap-2 text-sm cursor-pointer">
+            <input id="customTexture" type="checkbox" checked class="accent-amber-500" />
+            <span>Ativar textura de pergaminho e filigrana</span>
+          </label>
+          <button id="btnSaveTheme" class="rpg-btn rounded-lg px-4 py-2 text-sm">Aplicar e Salvar Aparência</button>
+        </div>
+
+        <div class="space-y-5">
+          <div class="rpg-panel rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-display text-lg font-bold" style="color: var(--accent);">Categorias Personalizáveis</h2>
+              <button id="btnAddCategory" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">+ Categoria</button>
+            </div>
+            <div id="categoriesManager" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="rpg-panel rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-display text-lg font-bold" style="color: var(--accent);">Raridades Personalizáveis</h2>
+              <button id="btnAddRarity" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">+ Raridade</button>
+            </div>
+            <div id="raritiesManager" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Item Creator / Editor Modal -->
+    <div id="itemModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
+      <div class="rpg-panel rounded-2xl w-full max-w-2xl p-5 space-y-4 animate-pop my-auto">
+        <div class="flex items-center justify-between">
+          <h2 id="itemModalTitle" class="font-display text-lg font-bold" style="color: var(--accent);">Criar Item Personalizado</h2>
+          <button id="closeItemModal" class="rpg-btn-ghost rounded-lg px-3 py-1 text-sm">✕</button>
+        </div>
+        <form id="itemForm" class="space-y-3 text-sm">
+          <input type="hidden" id="itemId" />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label class="space-y-1 sm:col-span-2">
+              <span style="color: var(--text-muted);">Nome *</span>
+              <input id="itemName" required type="text" placeholder="Ex: Lâmina do Alvorecer" class="rpg-slot w-full rounded-lg px-3 py-2" style="color: var(--text-main);" />
+            </label>
+            <label class="space-y-1">
+              <span style="color: var(--text-muted);">Ícone / Emoji</span>
+              <input id="itemIcon" type="text" value="⚔️" class="rpg-slot w-full rounded-lg px-3 py-2" style="color: var(--text-main);" />
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="iconPresets" class="flex flex-wrap gap-1.5"></div>
+            <label class="rpg-btn-ghost rounded-lg px-2.5 py-1 text-xs cursor-pointer">
+              Enviar Imagem
+              <input id="itemImageFile" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label class="space-y-1">
+              <span style="color: var(--text-muted);">Categoria</span>
+              <select id="itemCategory" class="rpg-slot w-full rounded-lg px-3 py-2" style="color: var(--text-main);"></select>
+            </label>
+            <label class="space-y-1">
+              <span style="color: var(--text-muted);">Raridade</span>
+              <select id="itemRarity" class="rpg-slot w-full rounded-lg px-3 py-2" style="color: var(--text-main);"></select>
+            </label>
+            <label class="space-y-1">
+              <span style="color: var(--text-muted);">Tipo de Item</span>
+              <input id="itemType" type="text" placeholder="Ex: Espada, Poção..." class="rpg-slot w-full rounded-lg px-3 py-2" style="color: var(--text-main);" />
+            </label>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <label class="space-y-1">
+              <span style="color: var(--text-muted);">Quantidade</span>
+              <input id="itemQty" type="number" min="1" value="1" class="rpg-slot w-full rounded-lg px-2.5 py-2" style="color: var(--text-main);" />
+            </label>
+            <label class="space-y-1">
+              <span style="color: var(--text-muted);">Peso (kg)</span>
+              <input id="itemWeight" type="number" min="0" step="0.1" value="0" class="rpg-slot w-full rounded-lg px-2.5 py-2" style="color: var(--text-main);" />
+            </label>
+            <label class="space-y-1">
+              <span style="color: var(--text-muted);">Valor (moedas)</span>
+              <input id="itemValue" type="number" min="0" step="0.1" value="0" class="rpg-slot w-full rounded-lg px-2.5 py-2" style="color: var(--text-main);" />
+            </label>
+            <label class="space-y-1">
+              <span style="color: var(--text-muted);">Nível Req.</span>
+              <input id="itemLevel" type="number" min="0" value="0" class="rpg-slot w-full rounded-lg px-2.5 py-2" style="color: var(--text-main);" />
+            </label>
+            <label class="space-y-1">
+              <span style="color: var(--text-muted);">Durabilidade</span>
+              <input id="itemDurability" type="text" placeholder="100/100" class="rpg-slot w-full rounded-lg px-2.5 py-2" style="color: var(--text-main);" />
+            </label>
+          </div>
+          <label class="block space-y-1">
+            <span style="color: var(--text-muted);">Descrição</span>
+            <textarea id="itemDesc" rows="2" class="rpg-slot w-full rounded-lg px-3 py-2" style="color: var(--text-main);"></textarea>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="space-y-1">
+              <span style="color: var(--text-muted);">Efeitos / Atributos (ex: Ataque: +12, Fogo: +5)</span>
+              <input id="itemStats" type="text" placeholder="Força: +3, Defesa: +2" class="rpg-slot w-full rounded-lg px-3 py-2" style="color: var(--text-main);" />
+            </label>
+            <label class="space-y-1">
+              <span style="color: var(--text-muted);">Observações adicionais</span>
+              <input id="itemNotes" type="text" class="rpg-slot w-full rounded-lg px-3 py-2" style="color: var(--text-main);" />
+            </label>
+          </div>
+
+          <!-- Dynamic Custom Fields -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-display uppercase" style="color: var(--text-muted);">Campos Personalizados (Sistema de RPG)</span>
+              <button type="button" id="btnAddCustomField" class="rpg-btn-ghost rounded px-2.5 py-1 text-xs">+ Campo</button>
+            </div>
+            <div id="customFieldsList" class="space-y-1.5"></div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="cancelItemModal" class="rpg-btn-ghost rounded-lg px-4 py-2">Cancelar</button>
+            <button type="submit" class="rpg-btn rounded-lg px-5 py-2">Salvar Item</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Item Detail Modal -->
+    <div id="detailModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-3">
+      <div id="detailModalContent" class="rpg-panel rounded-2xl w-full max-w-lg p-5 space-y-4 animate-pop"></div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+      <div class="rpg-panel rounded-2xl w-full max-w-md p-5 space-y-4 animate-pop">
+        <h3 id="confirmTitle" class="font-display text-lg font-bold" style="color: var(--accent);">Confirmar Ação</h3>
+        <p id="confirmMessage" class="text-sm" style="color: var(--text-muted);"></p>
+        <div class="flex justify-end gap-2">
+          <button id="confirmCancel" class="rpg-btn-ghost rounded-lg px-4 py-2 text-sm">Cancelar</button>
+          <button id="confirmOk" class="rpg-btn rounded-lg px-4 py-2 text-sm">Confirmar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast + Undo Bar -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-3 sm:px-0 pointer-events-none"></div>
+  </div>
+
+  <script>
+    /**
+     * RPG Inventory PWA — Single-File Offline-First Application
+     * Architecture:
+     *  1. IndexedDB Layer (rpg_inventory_db) with safe fallback to localStorage
+     *  2. PWA Manifest & Service Worker registration (with graceful sandbox handling)
+     *  3. State Management + Undo Stack
+     *  4. Inventory (Grid/List/Category, Drag&Drop, Bags, Filters, Favorites)
+     *  5. Equipment Slots + Live Attribute Aggregation
+     *  6. Economy & Transaction Ledger
+     *  7. Sharing (LAN/BroadcastChannel + Optional WebSocket, Bluetooth API check, SVG QR, Code, JSON)
+     *  8. Dual-Party Trade Workbench
+     *  9. Customization (Themes, Fonts, Categories, Rarities)
+     */
+
+    const DB_NAME = 'rpg_inventory_db_v1';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'state';
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'weapons', name: 'Armas', icon: '⚔️', color: '#ef4444' },
+      { id: 'armor', name: 'Armaduras', icon: '🛡️', color: '#60a5fa' },
+      { id: 'accessories', name: 'Acessórios', icon: '💍', color: '#f59e0b' },
+      { id: 'potions', name: 'Poções', icon: '🧪', color: '#10b981' },
+      { id: 'food', name: 'Alimentos', icon: '🍖', color: '#d97706' },
+      { id: 'materials', name: 'Materiais', icon: '🪨', color: '#9ca3af' },
+      { id: 'resources', name: 'Recursos', icon: '🌿', color: '#22c55e' },
+      { id: 'scrolls', name: 'Livros e pergaminhos', icon: '📜', color: '#eab308' },
+      { id: 'magic', name: 'Itens mágicos', icon: '✨', color: '#a855f7' },
+      { id: 'quests', name: 'Missões', icon: '🗺️', color: '#38bdf8' },
+      { id: 'treasures', name: 'Tesouros', icon: '👑', color: '#fbbf24' },
+      { id: 'quest_items', name: 'Itens de missão', icon: '🗝️', color: '#f97316' },
+      { id: 'custom', name: 'Personalizados', icon: '❖', color: '#ec4899' }
+    ];
+
+    const DEFAULT_RARITIES = [
+      { id: 'common', name: 'Comum', color: '#9ca3af' },
+      { id: 'uncommon', name: 'Incomum', color: '#22c55e' },
+      { id: 'rare', name: 'Raro', color: '#3b82f6' },
+      { id: 'epic', name: 'Épico', color: '#a855f7' },
+      { id: 'legendary', name: 'Lendário', color: '#f59e0b' },
+      { id: 'mythic', name: 'Mítico', color: '#ef4444' }
+    ];
+
+    const DEFAULT_EQUIP_SLOTS = [
+      { id: 'head', label: 'Cabeça', icon: '🪖' },
+      { id: 'chest', label: 'Peitoral', icon: '🥋' },
+      { id: 'legs', label: 'Pernas', icon: '🦵' },
+      { id: 'feet', label: 'Pés', icon: '🥾' },
+      { id: 'hands', label: 'Mãos', icon: '🧤' },
+      { id: 'main_hand', label: 'Arma principal', icon: '🗡️' },
+      { id: 'off_hand', label: 'Arma secundária', icon: '🛡️' },
+      { id: 'accessories', label: 'Acessórios', icon: '📿' },
+      { id: 'rings', label: 'Anéis', icon: '💍' },
+      { id: 'necklace', label: 'Colar', icon: '💠' }
+    ];
+
+    const ICON_PRESETS = ['⚔️', '🛡️', '🧪', '📜', '💍', '🗝️', '🏹', '🪄', '🍖', '💎', '👑', '🪖', '🥾', '🔮'];
+
+    const uid = () => 'id_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+    function createDefaultCharacter(name = 'Aventureiro Sem Nome') {
+      return {
+        id: uid(),
+        name,
+        avatar: '🧙‍♂️',
+        className: 'Aventureiro',
+        race: 'Humano',
+        level: 1,
+        maxWeight: 60,
+        description: '',
+        bags: [
+          { id: uid(), name: 'Mochila Principal', capacity: 24 },
+          { id: uid(), name: 'Bolsa de Recursos', capacity: 16 }
+        ],
+        activeBagIndex: 0,
+        items: [], // Clean start; user creates items or imports
+        equipment: {}, // slotId -> item object
+        equipSlots: DEFAULT_EQUIP_SLOTS.map(s => ({ ...s })),
+        currencies: [
+          { id: 'gold', name: 'Ouro', symbol: 'PO', amount: 0, color: '#f59e0b' },
+          { id: 'silver', name: 'Prata', symbol: 'PP', amount: 0, color: '#cbd5e1' },
+          { id: 'copper', name: 'Cobre', symbol: 'PC', amount: 0, color: '#d97706' }
+        ],
+        transactions: []
+      };
+    }
+
+    const DEFAULT_STATE = {
+      activeTab: 'inventory',
+      viewMode: 'grid',
+      shareSubTab: 'lan',
+      activeCharacterId: null,
+      characters: [],
+      categories: DEFAULT_CATEGORIES,
+      rarities: DEFAULT_RARITIES,
+      theme: {
+        mode: 'dark',
+        accent: '#d4a14a',
+        bg: '#120e0b',
+        slotBorder: '#4a3926',
+        font: "'Cinzel', Georgia, serif",
+        texture: true
+      },
+      lanRoom: {
+        code: 'GUILD-' + Math.floor(1000 + Math.random() * 9000),
+        wsUrl: '',
+        connected: false,
+        messages: []
+      },
+      trade: {
+        offerA: [],
+        offerB: [],
+        confirmA: false,
+        confirmB: false,
+        nameB: 'Jogador B (Convidado)'
+      }
+    };
+
+    // --- IndexedDB Storage Layer ---
+    const Storage = {
+      db: null,
+      async init() {
+        try {
+          this.db = await new Promise((resolve, reject) => {
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME);
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        } catch (err) {
+          console.warn('IndexedDB indisponível, usando localStorage:', err);
+        }
+      },
+      async load() {
+        await this.init();
+        if (this.db) {
+          try {
+            const val = await new Promise((resolve, reject) => {
+              const tx = this.db.transaction(STORE_NAME, 'readonly');
+              const req = tx.objectStore(STORE_NAME).get('app_state');
+              req.onsuccess = () => resolve(req.result || null);
+              req.onerror = () => reject(req.error);
+            });
+            if (val) return val;
+          } catch (e) { console.warn(e); }
+        }
+        try {
+          const raw = localStorage.getItem('rpg_inventory_fallback_v1');
+          return raw ? JSON.parse(raw) : null;
+        } catch { return null; }
+      },
+      async save(data) {
+        try {
+          localStorage.setItem('rpg_inventory_fallback_v1', JSON.stringify(data));
+        } catch {}
+        if (!this.db) return;
+        try {
+          await new Promise((resolve, reject) => {
+            const tx = this.db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put(data, 'app_state');
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (e) { console.warn('Falha ao salvar no IndexedDB:', e); }
+      }
+    };
+
+    // --- App Runtime State & Undo ---
+    let state = structuredClone(DEFAULT_STATE);
+    const undoStack = [];
+    let draggedPayload = null;
+    let lanChannel = null;
+    let wsSocket = null;
+    let deferredInstallPrompt = null;
+
+    function cloneStateSnapshot() {
+      return structuredClone({
+        characters: state.characters,
+        activeCharacterId: state.activeCharacterId,
+        trade: state.trade
+      });
+    }
+
+    function pushUndo(label) {
+      undoStack.push({ label, snapshot: cloneStateSnapshot() });
+      if (undoStack.length > 15) undoStack.shift();
+    }
+
+    async function performUndo() {
+      const entry = undoStack.pop();
+      if (!entry) return;
+      state.characters = entry.snapshot.characters;
+      state.activeCharacterId = entry.snapshot.activeCharacterId;
+      state.trade = entry.snapshot.trade;
+      await persistAndRender();
+      toast(`Desfeito: ${entry.label}`);
+    }
+
+    async function persistAndRender() {
+      applyTheme();
+      await Storage.save(state);
+      renderAll();
+    }
+
+    function getChar() {
+      return state.characters.find(c => c.id === state.activeCharacterId) || state.characters[0];
+    }
+
+    function getRarity(id) {
+      return state.rarities.find(r => r.id === id) || state.rarities[0] || { name: 'Comum', color: '#9ca3af' };
+    }
+
+    function getCategory(id) {
+      return state.categories.find(c => c.id === id) || state.categories[state.categories.length - 1] || { name: 'Geral', icon: '❖', color: '#d4a14a' };
+    }
+
+    // --- Notifications & Confirmations ---
+    function toast(message, canUndo = false) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto rpg-panel rounded-xl px-4 py-3 text-sm flex items-center justify-between gap-3 animate-pop';
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      if (canUndo && undoStack.length > 0) {
+        const btn = document.createElement('button');
+        btn.className = 'rpg-btn rounded-lg px-2.5 py-1 text-xs shrink-0';
+        btn.textContent = 'Desfazer';
+        btn.onclick = () => { el.remove(); performUndo(); };
+        el.appendChild(btn);
+      }
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 4200);
+    }
+
+    function confirmAction(title, message) {
+      return new Promise(resolve => {
+        const modal = document.getElementById('confirmModal');
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        modal.classList.remove('hidden');
+
+        const ok = document.getElementById('confirmOk');
+        const cancel = document.getElementById('confirmCancel');
+        const cleanup = (res) => {
+          modal.classList.add('hidden');
+          ok.onclick = null;
+          cancel.onclick = null;
+          resolve(res);
+        };
+        ok.onclick = () => cleanup(true);
+        cancel.onclick = () => cleanup(false);
+      });
+    }
+
+    function escapeHtml(str = '') {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // --- Theme ---
+    function applyTheme() {
+      const t = state.theme;
+      const body = document.body;
+      body.dataset.theme = t.mode === 'light' ? 'light' : 'dark';
+      body.style.setProperty('--font-display', t.font || "'Cinzel', Georgia, serif");
+      body.style.setProperty('--texture-opacity', t.texture ? (t.mode === 'light' ? '0.22' : '0.14') : '0');
+      if (t.mode === 'custom') {
+        body.style.setProperty('--accent', t.accent);
+        body.style.setProperty('--bg-app', t.bg);
+        body.style.setProperty('--border-slot', t.slotBorder);
+        body.style.setProperty('--border-frame', t.accent);
+      } else {
+        body.style.removeProperty('--accent');
+        body.style.removeProperty('--bg-app');
+        body.style.removeProperty('--border-slot');
+        body.style.removeProperty('--border-frame');
+      }
+    }
+
+    // --- Weight & Equipment Attributes ---
+    function calculateWeight(char) {
+      const bagWeight = (char.items || []).reduce((sum, it) => sum + (Number(it.weight) || 0) * (Number(it.quantity) || 1), 0);
+      const eqWeight = Object.values(char.equipment || {}).reduce((sum, it) => sum + (it ? (Number(it.weight) || 0) * (Number(it.quantity) || 1) : 0), 0);
+      return Number((bagWeight + eqWeight).toFixed(2));
+    }
+
+    function parseStatsString(statsStr = '') {
+      const result = {};
+      statsStr.split(',').forEach(part => {
+        const [k, v] = part.split(':').map(s => s?.trim());
+        if (!k || !v) return;
+        const num = parseFloat(v.replace(/[^\d.-]/g, ''));
+        if (!Number.isNaN(num)) {
+          result[k] = (result[k] || 0) + num;
+        }
+      });
+      return result;
+    }
+
+    function calculateEquippedStats(char) {
+      const totals = {};
+      Object.values(char.equipment || {}).forEach(item => {
+        if (!item) return;
+        const parsed = parseStatsString(item.statsText || '');
+        Object.entries(parsed).forEach(([k, v]) => {
+          totals[k] = (totals[k] || 0) + v;
+        });
+      });
+      return totals;
+    }
+
+    // --- Rendering ---
+    function renderAll() {
+      const char = getChar();
+      if (!char) return;
+      renderHeaderAndTabs();
+      renderSummary(char);
+      renderInventory(char);
+      renderEquipment(char);
+      renderEconomy(char);
+      renderShareAndTrade(char);
+      renderCharacters(char);
+      renderCustomization();
+    }
+
+    function renderHeaderAndTabs() {
+      const sel = document.getElementById('characterSelect');
+      sel.innerHTML = state.characters.map(c => `<option value="${c.id}" ${c.id === state.activeCharacterId ? 'selected' : ''}>${escapeHtml(c.avatar || '🧙')} ${escapeHtml(c.name)} (Nv.${c.level || 1})</option>`).join('');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `nav-tab px-3.5 py-2 rounded-lg text-sm font-display font-semibold whitespace-nowrap ${active ? 'rpg-btn' : 'rpg-btn-ghost'}`;
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${state.activeTab}`);
+      });
+    }
+
+    function renderSummary(char) {
+      const weight = calculateWeight(char);
+      const maxW = Number(char.maxWeight) || 60;
+      const over = weight > maxW;
+      const mainCoin = char.currencies?.[0] || { symbol: 'PO', amount: 0 };
+      const eqCount = Object.values(char.equipment || {}).filter(Boolean).length;
+
+      const cards = [
+        { label: 'Personagem', value: `${char.avatar || '🧙'} ${char.name}` },
+        { label: 'Classe / Raça', value: `${char.className || '—'} • ${char.race || '—'}` },
+        { label: 'Nível', value: `Nv. ${char.level || 1}` },
+        { label: 'Carga', value: `${weight} / ${maxW} kg`, warn: over },
+        { label: 'Equipados', value: `${eqCount} espaços` },
+        { label: 'Moeda Principal', value: `${mainCoin.amount} ${mainCoin.symbol}` }
+      ];
+
+      document.getElementById('summaryStrip').innerHTML = cards.map(c => `
+        <div class="rpg-slot rounded-xl px-3 py-2.5">
+          <div class="text-[11px] uppercase tracking-wider" style="color: var(--text-muted);">${c.label}</div>
+          <div class="font-display font-bold text-sm sm:text-base truncate ${c.warn ? 'text-rose-400' : ''}" style="${c.warn ? '' : 'color: var(--text-main);'}">${escapeHtml(c.value)}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderInventory(char) {
+      const bags = char.bags || [];
+      const activeBag = bags[char.activeBagIndex] || bags[0];
+
+      document.getElementById('bagsBar').innerHTML = bags.map((b, i) => `
+        <button data-bag-idx="${i}" class="bag-tab px-3 py-1.5 rounded-lg text-xs font-display font-semibold ${i === char.activeBagIndex ? 'rpg-btn' : 'rpg-btn-ghost'}">
+          ${escapeHtml(b.name)} (${b.capacity})
+        </button>
+      `).join('');
+
+      // Filters
+      const catSel = document.getElementById('filterCategory');
+      const prevCat = catSel.value;
+      catSel.innerHTML = `<option value="">Todas as categorias</option>` + state.categories.map(c => `<option value="${c.id}">${c.icon} ${escapeHtml(c.name)}</option>`).join('');
+      catSel.value = prevCat;
+
+      const rarSel = document.getElementById('filterRarity');
+      const prevRar = rarSel.value;
+      rarSel.innerHTML = `<option value="">Todas as raridades</option>` + state.rarities.map(r => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('');
+      rarSel.value = prevRar;
+
+      const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const favOnly = document.getElementById('filterFavBtn').dataset.active === '1';
+
+      document.querySelectorAll('.view-btn').forEach(b => {
+        b.style.background = b.dataset.view === state.viewMode ? 'var(--accent)' : 'var(--bg-panel-2)';
+        b.style.color = b.dataset.view === state.viewMode ? '#16100a' : 'var(--text-main)';
+      });
+
+      const bagItems = (char.items || []).filter(it => it.bagId === activeBag?.id);
+      const filtered = bagItems.filter(it => {
+        if (q && !it.name.toLowerCase().includes(q) && !(it.type || '').toLowerCase().includes(q)) return false;
+        if (catSel.value && it.categoryId !== catSel.value) return false;
+        if (rarSel.value && it.rarityId !== rarSel.value) return false;
+        if (favOnly && !it.favorite) return false;
+        return true;
+      });
+
+      const container = document.getElementById('inventoryContainer');
+      const isFiltered = Boolean(q || catSel.value || rarSel.value || favOnly);
+
+      if (state.viewMode === 'list') {
+        container.innerHTML = filtered.length ? `
+          <div class="divide-y" style="border-color: var(--border-slot);">
+            ${filtered.map(it => {
+              const rar = getRarity(it.rarityId);
+              const cat = getCategory(it.categoryId);
+              return `
+                <div class="py-2.5 flex flex-wrap items-center justify-between gap-3 cursor-pointer hover:bg-white/5 px-2 rounded-lg" onclick="openItemDetail('${it.id}')">
+                  <div class="flex items-center gap-3">
+                    <span class="text-2xl w-10 h-10 rounded-lg flex items-center justify-center rpg-slot" style="border-color:${rar.color}">${renderItemVisual(it)}</span>
+                    <div>
+                      <div class="font-display font-bold text-sm" style="color:${rar.color}">${it.favorite ? '★ ' : ''}${escapeHtml(it.name)}</div>
+                      <div class="text-xs" style="color:var(--text-muted)">${cat.icon} ${escapeHtml(cat.name)} • ${escapeHtml(it.type || 'Item')} • ${it.weight || 0} kg</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 text-xs">
+                    <span class="px-2 py-1 rounded rpg-slot">x${it.quantity || 1}</span>
+                    <span class="px-2 py-1 rounded rpg-slot">${it.value || 0} moedas</span>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        ` : `<p class="text-center py-8 text-sm" style="color:var(--text-muted)">Nenhum item encontrado nesta bolsa.</p>`;
+        return;
+      }
+
+      if (state.viewMode === 'category') {
+        const groups = {};
+        filtered.forEach(it => {
+          groups[it.categoryId] = groups[it.categoryId] || [];
+          groups[it.categoryId].push(it);
+        });
+        const keys = Object.keys(groups);
+        container.innerHTML = keys.length ? keys.map(cid => {
+          const cat = getCategory(cid);
+          return `
+            <div class="mb-4 last:mb-0">
+              <h3 class="font-display text-sm font-bold mb-2 flex items-center gap-2" style="color:${cat.color}">${cat.icon} ${escapeHtml(cat.name)} (${groups[cid].length})</h3>
+              <div class="grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 gap-2.5">
+                ${groups[cid].map(it => renderSlotCard(it, activeBag.id, it.slotIndex)).join('')}
+              </div>
+            </div>`;
+        }).join('') : `<p class="text-center py-8 text-sm" style="color:var(--text-muted)">Nenhum item categorizado nesta bolsa.</p>`;
+        return;
+      }
+
+      // Grid Mode
+      const slotsCount = isFiltered ? Math.max(filtered.length, 8) : (activeBag?.capacity || 24);
+      const slotMap = new Map();
+      (isFiltered ? filtered : bagItems).forEach((it, idx) => {
+        const pos = isFiltered ? idx : (typeof it.slotIndex === 'number' ? it.slotIndex : idx);
+        slotMap.set(pos, it);
+      });
+
+      const slotsHtml = [];
+      for (let i = 0; i < slotsCount; i++) {
+        const item = slotMap.get(i);
+        slotsHtml.push(renderSlotCard(item, activeBag.id, i));
+      }
+
+      container.innerHTML = `<div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2.5">${slotsHtml.join('')}</div>`;
+      bindDragAndDrop();
+    }
+
+    function renderItemVisual(item) {
+      if (item.imageData) {
+        return `<img src="${item.imageData}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover rounded-md" />`;
+      }
+      return escapeHtml(item.icon || '⚔️');
+    }
+
+    function renderSlotCard(item, bagId, slotIndex) {
+      if (!item) {
+        return `
+          <div class="rpg-slot aspect-square rounded-xl flex items-center justify-center text-xs select-none"
+               data-drop-bag="${bagId}" data-drop-slot="${slotIndex}" style="color:var(--text-muted); opacity:0.55;">
+            ${slotIndex + 1}
+          </div>`;
+      }
+      const rar = getRarity(item.rarityId);
+      return `
+        <div class="rpg-slot aspect-square rounded-xl p-1.5 relative flex flex-col items-center justify-center cursor-pointer select-none group"
+             draggable="true" data-item-id="${item.id}" data-drop-bag="${bagId}" data-drop-slot="${slotIndex}"
+             style="border-color:${rar.color};" onclick="openItemDetail('${item.id}')">
+          ${item.favorite ? '<span class="absolute top-1 left-1.5 text-[10px] text-amber-300">★</span>' : ''}
+          <div class="text-2xl sm:text-3xl leading-none w-10 h-10 flex items-center justify-center">${renderItemVisual(item)}</div>
+          <span class="mt-1 text-[10px] leading-tight text-center line-clamp-1 w-full" style="color:var(--text-main);">${escapeHtml(item.name)}</span>
+          <span class="absolute bottom-1 right-1.5 text-[10px] font-bold px-1 rounded bg-black/60 text-amber-200">${item.quantity || 1}</span>
+        </div>`;
+    }
+
+    function bindDragAndDrop() {
+      document.querySelectorAll('[draggable="true"][data-item-id]').forEach(el => {
+        el.addEventListener('dragstart', e => {
+          draggedPayload = { source: 'inventory', itemId: el.dataset.itemId };
+          e.dataTransfer.setData('text/plain', el.dataset.itemId);
+        });
+      });
+
+      document.querySelectorAll('[data-drop-bag][data-drop-slot]').forEach(slot => {
+        slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('drag-over'); });
+        slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+        slot.addEventListener('drop', async e => {
+          e.preventDefault();
+          slot.classList.remove('drag-over');
+          const char = getChar();
+          if (!draggedPayload) return;
+
+          pushUndo('Mover item');
+          if (draggedPayload.source === 'equipment') {
+            const slotId = draggedPayload.slotId;
+            const equippedItem = char.equipment[slotId];
+            if (equippedItem) {
+              equippedItem.bagId = slot.dataset.dropBag;
+              equippedItem.slotIndex = Number(slot.dataset.dropSlot);
+              char.items.push(equippedItem);
+              delete char.equipment[slotId];
+              toast(`Desequipado: ${equippedItem.name}`, true);
+            }
+          } else {
+            const item = char.items.find(i => i.id === draggedPayload.itemId);
+            if (!item) return;
+            const targetBag = slot.dataset.dropBag;
+            const targetSlot = Number(slot.dataset.dropSlot);
+            const occupant = char.items.find(i => i.bagId === targetBag && i.slotIndex === targetSlot && i.id !== item.id);
+
+            if (occupant && occupant.name === item.name && occupant.rarityId === item.rarityId) {
+              occupant.quantity = (Number(occupant.quantity) || 1) + (Number(item.quantity) || 1);
+              char.items = char.items.filter(i => i.id !== item.id);
+              toast(`Empilhado: ${occupant.name} (x${occupant.quantity})`, true);
+            } else {
+              if (occupant) {
+                occupant.bagId = item.bagId;
+                occupant.slotIndex = item.slotIndex;
+              }
+              item.bagId = targetBag;
+              item.slotIndex = targetSlot;
+            }
+          }
+          draggedPayload = null;
+          await persistAndRender();
+        });
+      });
+    }
+
+    function renderEquipment(char) {
+      const grid = document.getElementById('equipmentSlotsGrid');
+      grid.innerHTML = (char.equipSlots || []).map(slot => {
+        const equipped = char.equipment?.[slot.id];
+        const rar = equipped ? getRarity(equipped.rarityId) : null;
+        return `
+          <div class="rpg-slot rounded-xl p-3 flex flex-col items-center justify-between min-h-[126px] cursor-pointer"
+               data-equip-slot="${slot.id}" style="border-color:${rar ? rar.color : 'var(--border-slot)'};"
+               onclick="handleEquipSlotClick('${slot.id}')">
+            <div class="text-[11px] font-display font-semibold text-center" style="color:var(--text-muted);">${slot.icon} ${escapeHtml(slot.label)}</div>
+            ${equipped ? `
+              <div draggable="true" data-equip-drag="${slot.id}" class="my-1.5 text-center">
+                <div class="text-2xl">${renderItemVisual(equipped)}</div>
+                <div class="text-xs font-bold line-clamp-1" style="color:${rar.color}">${escapeHtml(equipped.name)}</div>
+              </div>
+              <span class="text-[10px] text-amber-300">Clique p/ desequipar</span>
+            ` : `
+              <div class="text-2xl opacity-35 my-2">${slot.icon}</div>
+              <span class="text-[10px]" style="color:var(--text-muted)">Vazio</span>
+            `}
+          </div>`;
+      }).join('');
+
+      document.querySelectorAll('[data-equip-drag]').forEach(el => {
+        el.addEventListener('dragstart', e => {
+          e.stopPropagation();
+          draggedPayload = { source: 'equipment', slotId: el.dataset.equipDrag };
+        });
+      });
+
+      document.querySelectorAll('[data-equip-slot]').forEach(el => {
+        el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag-over'); });
+        el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+        el.addEventListener('drop', async e => {
+          e.preventDefault();
+          el.classList.remove('drag-over');
+          if (!draggedPayload || draggedPayload.source !== 'inventory') return;
+          await equipInventoryItem(draggedPayload.itemId, el.dataset.equipSlot);
+          draggedPayload = null;
+        });
+      });
+
+      const totals = calculateEquippedStats(char);
+      const statsEntries = Object.entries(totals);
+      document.getElementById('equippedStatsList').innerHTML = statsEntries.length
+        ? statsEntries.map(([k, v]) => `<div class="flex justify-between rpg-slot rounded-lg px-3 py-1.5"><span>${escapeHtml(k)}</span><strong class="text-amber-300">${v >= 0 ? '+' : ''}${v}</strong></div>`).join('')
+        : `<p class="text-xs" style="color:var(--text-muted)">Configure atributos no formato "Ataque: +10, Defesa: +5" ao criar itens para somar aqui.</p>`;
+
+      const eqList = document.getElementById('equippableItemsList');
+      eqList.innerHTML = (char.items || []).length ? char.items.map(it => `
+        <div class="rpg-slot rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-xs">
+          <span class="truncate">${renderItemVisual(it)} <strong>${escapeHtml(it.name)}</strong></span>
+          <select onchange="equipInventoryItem('${it.id}', this.value)" class="rpg-panel rounded px-2 py-1" style="color:var(--text-main);">
+            <option value="">Equipar em...</option>
+            ${(char.equipSlots || []).map(s => `<option value="${s.id}">${escapeHtml(s.label)}</option>`).join('')}
+          </select>
+        </div>
+      `).join('') : `<p class="text-xs" style="color:var(--text-muted)">Adicione itens ao inventário para equipar.</p>`;
+    }
+
+    async function equipInventoryItem(itemId, slotId) {
+      if (!slotId) return;
+      const char = getChar();
+      const idx = char.items.findIndex(i => i.id === itemId);
+      if (idx === -1) return;
+      pushUndo('Equipar item');
+      const item = char.items[idx];
+      char.items.splice(idx, 1);
+
+      const previous = char.equipment[slotId];
+      if (previous) {
+        previous.bagId = char.bags[char.activeBagIndex]?.id || char.bags[0].id;
+        previous.slotIndex = findFreeSlot(char, previous.bagId);
+        char.items.push(previous);
+      }
+      char.equipment[slotId] = item;
+      toast(`Equipado: ${item.name}`, true);
+      await persistAndRender();
+    }
+
+    async function handleEquipSlotClick(slotId) {
+      const char = getChar();
+      const item = char.equipment?.[slotId];
+      if (!item) return;
+      pushUndo('Desequipar item');
+      const bagId = char.bags[char.activeBagIndex]?.id || char.bags[0].id;
+      item.bagId = bagId;
+      item.slotIndex = findFreeSlot(char, bagId);
+      char.items.push(item);
+      delete char.equipment[slotId];
+      toast(`Desequipado: ${item.name}`, true);
+      await persistAndRender();
+    }
+
+    function findFreeSlot(char, bagId) {
+      const used = new Set((char.items || []).filter(i => i.bagId === bagId).map(i => i.slotIndex));
+      let s = 0;
+      while (used.has(s)) s++;
+      return s;
+    }
+
+    function renderEconomy(char) {
+      const currencies = char.currencies || [];
+      document.getElementById('currenciesList').innerHTML = currencies.map(c => `
+        <div class="rpg-slot rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <div class="font-display font-bold text-sm" style="color:${c.color || 'var(--accent)'}">${escapeHtml(c.name)} (${escapeHtml(c.symbol)})</div>
+            <div class="text-xs" style="color:var(--text-muted)">Saldo atual</div>
+          </div>
+          <div class="font-display text-lg font-bold">${c.amount}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('txCurrency').innerHTML = currencies.map(c => `<option value="${c.id}">${escapeHtml(c.name)} (${escapeHtml(c.symbol)})</option>`).join('');
+
+      const log = char.transactions || [];
+      document.getElementById('transactionsLog').innerHTML = log.length ? log.map(tx => `
+        <div class="rpg-slot rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-sm">
+          <div>
+            <div class="font-semibold">${escapeHtml(tx.label)} <span class="text-xs opacity-70">• ${new Date(tx.date).toLocaleString('pt-BR')}</span></div>
+            <div class="text-xs" style="color:var(--text-muted)">${escapeHtml(tx.note || 'Sem observação')}</div>
+          </div>
+          <div class="font-display font-bold ${tx.delta >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${tx.delta >= 0 ? '+' : ''}${tx.delta} ${escapeHtml(tx.symbol)}</div>
+        </div>
+      `).join('') : `<p class="text-sm text-center py-8" style="color:var(--text-muted)">Nenhuma transação registrada ainda.</p>`;
+    }
+
+    function renderShareAndTrade(char) {
+      const items = char.items || [];
+      const sel = document.getElementById('shareItemSelect');
+      const prev = sel.value;
+      sel.innerHTML = items.length
+        ? items.map(i => `<option value="${i.id}">${escapeHtml(i.icon || '⚔️')} ${escapeHtml(i.name)} (x${i.quantity || 1})</option>`).join('')
+        : `<option value="">Nenhum item na mochila</option>`;
+      if (prev && items.some(i => i.id === prev)) sel.value = prev;
+
+      const selectedItem = items.find(i => i.id === sel.value) || items[0] || null;
+      const preview = document.getElementById('shareItemPreview');
+      if (selectedItem) {
+        const rar = getRarity(selectedItem.rarityId);
+        preview.innerHTML = `
+          <div class="font-display font-bold" style="color:${rar.color}">${renderItemVisual(selectedItem)} ${escapeHtml(selectedItem.name)}</div>
+          <div class="text-xs" style="color:var(--text-muted)">Qtd: ${selectedItem.quantity || 1} • Peso: ${selectedItem.weight || 0} kg • Valor: ${selectedItem.value || 0}</div>
+          <div class="text-xs line-clamp-2">${escapeHtml(selectedItem.description || 'Sem descrição.')}</div>
+        `;
+      } else {
+        preview.innerHTML = `<span class="text-xs" style="color:var(--text-muted)">Crie ou importe um item para compartilhar.</span>`;
+      }
+
+      renderShareSubTab(selectedItem);
+
+      // Trade
+      document.getElementById('tradeConfirmA').checked = state.trade.confirmA;
+      document.getElementById('tradeConfirmB').checked = state.trade.confirmB;
+      document.getElementById('tradeNameB').value = state.trade.nameB;
+
+      document.getElementById('tradeAddA').innerHTML = `<option value="">Adicionar item da mochila à oferta A...</option>` +
+        items.map(i => `<option value="${i.id}">${escapeHtml(i.name)} (x${i.quantity || 1})</option>`).join('');
+
+      document.getElementById('tradeListA').innerHTML = state.trade.offerA.length
+        ? state.trade.offerA.map((o, idx) => `<div class="flex justify-between items-center rpg-panel rounded px-2.5 py-1.5 text-xs"><span>${escapeHtml(o.name)} (x${o.quantity})</span><button onclick="removeTradeOfferA(${idx})" class="text-rose-400">✕</button></div>`).join('')
+        : `<p class="text-xs" style="color:var(--text-muted)">Nenhum item selecionado.</p>`;
+
+      document.getElementById('tradeListB').innerHTML = state.trade.offerB.length
+        ? state.trade.offerB.map((o, idx) => `<div class="flex justify-between items-center rpg-panel rounded px-2.5 py-1.5 text-xs"><span>${escapeHtml(o.name)} (x${o.quantity})</span><button onclick="removeTradeOfferB(${idx})" class="text-rose-400">✕</button></div>`).join('')
+        : `<p class="text-xs" style="color:var(--text-muted)">Nenhuma oferta de B.</p>`;
+    }
+
+    function encodeItemCode(item) {
+      const json = JSON.stringify(item);
+      return btoa(unescape(encodeURIComponent(json)));
+    }
+
+    function decodeItemCode(code) {
+      const json = decodeURIComponent(escape(atob(code.trim())));
+      return JSON.parse(json);
+    }
+
+    function renderShareSubTab(item) {
+      document.querySelectorAll('.share-sub').forEach(b => {
+        b.className = `share-sub rounded-lg px-3 py-1.5 text-xs font-semibold ${b.dataset.sub === state.shareSubTab ? 'rpg-btn' : 'rpg-btn-ghost'}`;
+      });
+      const box = document.getElementById('shareSubContent');
+      const sub = state.shareSubTab;
+
+      if (sub === 'lan') {
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-display font-bold text-sm">Sala Local: <span style="color:var(--accent)">${escapeHtml(state.lanRoom.code)}</span></div>
+              <p class="text-xs" style="color:var(--text-muted)">Funciona em tempo real entre abas do mesmo navegador (BroadcastChannel) e aceita WebSocket opcional para LAN.</p>
+            </div>
+            <button onclick="sendItemLan()" class="rpg-btn rounded-lg px-3.5 py-2 text-xs">Enviar Item na Sala</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="wsEndpointInput" type="text" value="${escapeHtml(state.lanRoom.wsUrl || '')}" placeholder="wss://servidor-lan.local:8080 (opcional)" class="rpg-panel flex-1 rounded-lg px-3 py-2 text-xs" style="color:var(--text-main);" />
+            <button onclick="connectWsLan()" class="rpg-btn-ghost rounded-lg px-3 py-2 text-xs font-semibold">Conectar WS</button>
+          </div>
+          <div class="space-y-1.5 max-h-40 overflow-y-auto">
+            ${(state.lanRoom.messages || []).map(m => `
+              <div class="rpg-panel rounded-lg px-3 py-2 text-xs flex items-center justify-between gap-2">
+                <span>Recebido: <strong>${escapeHtml(m.item?.name || 'Item')}</strong> (x${m.item?.quantity || 1})</span>
+                <button onclick="acceptLanItem('${m.id}')" class="rpg-btn rounded px-2.5 py-1">Aceitar</button>
+              </div>
+            `).join('') || `<p class="text-xs" style="color:var(--text-muted)">Aguardando pacotes na sala...</p>`}
+          </div>
+        `;
+      } else if (sub === 'bt') {
+        const supported = typeof navigator !== 'undefined' && 'bluetooth' in navigator;
+        box.innerHTML = `
+          <div class="space-y-2">
+            <h3 class="font-display font-bold text-sm">Compartilhamento via Web Bluetooth</h3>
+            <p class="text-xs" style="color:var(--text-muted)">${supported
+              ? 'Seu navegador oferece suporte experimental a Web Bluetooth. Requer dispositivo GATT compatível e HTTPS.'
+              : 'Este navegador ou dispositivo não oferece suporte a Web Bluetooth API. Utilize QR Code, Código de Compartilhamento, Rede Local ou JSON.'
+            }</p>
+            <button onclick="triggerBluetoothShare()" class="rpg-btn rounded-lg px-4 py-2 text-xs">Buscar Dispositivo Bluetooth</button>
+          </div>
+        `;
+      } else if (sub === 'qr') {
+        const payload = item ? JSON.stringify({ name: item.name, quantity: item.quantity || 1, rarityId: item.rarityId, categoryId: item.categoryId, icon: item.icon || '⚔️' }) : '';
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+            <div class="flex flex-col items-center gap-2">
+              ${item ? buildSvgQrPlaceholder(payload) : '<p class="text-xs">Selecione um item</p>'}
+              <span class="text-[11px]" style="color:var(--text-muted)">QR visual do item selecionado</span>
+            </div>
+            <div class="space-y-2">
+              <div class="font-display font-bold text-sm">Importar via Código / Leitor</div>
+              <button onclick="scanQrCamera()" class="rpg-btn-ghost w-full rounded-lg py-2 text-xs font-semibold">📷 Tentar Câmera (BarcodeDetector)</button>
+              <textarea id="qrPasteInput" rows="3" placeholder="Cole aqui o código de compartilhamento ou JSON do item..." class="rpg-panel w-full rounded-lg p-2 text-xs" style="color:var(--text-main);"></textarea>
+              <button onclick="importFromCodeOrJson(document.getElementById('qrPasteInput').value)" class="rpg-btn w-full rounded-lg py-2 text-xs">Pré-visualizar e Importar</button>
+            </div>
+          </div>
+        `;
+      } else if (sub === 'code') {
+        const code = item ? encodeItemCode(item) : '';
+        box.innerHTML = `
+          <div class="space-y-2.5">
+            <label class="text-xs font-display font-bold">Código Único do Item</label>
+            <div class="flex gap-2">
+              <input readonly value="${escapeHtml(code)}" class="rpg-panel flex-1 rounded-lg px-3 py-2 text-xs font-mono" style="color:var(--text-main);" />
+              <button onclick="copyShareCode('${escapeHtml(code)}')" class="rpg-btn rounded-lg px-3 py-2 text-xs">Copiar</button>
+            </div>
+            <label class="text-xs font-display font-bold block pt-2">Importar por Código</label>
+            <div class="flex gap-2">
+              <input id="importCodeInput" type="text" placeholder="Cole o código aqui..." class="rpg-panel flex-1 rounded-lg px-3 py-2 text-xs" style="color:var(--text-main);" />
+              <button onclick="importFromCodeOrJson(document.getElementById('importCodeInput').value)" class="rpg-btn-ghost rounded-lg px-3 py-2 text-xs font-semibold">Importar</button>
+            </div>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportSelectedItemJson()" class="rpg-btn-ghost rounded-lg px-3 py-2 text-xs font-semibold">Exportar Item (JSON)</button>
+              <button onclick="exportInventoryJson()" class="rpg-btn-ghost rounded-lg px-3 py-2 text-xs font-semibold">Exportar Inventário Completo</button>
+              <button onclick="exportFullBackupJson()" class="rpg-btn rounded-lg px-3 py-2 text-xs font-semibold">Backup Completo (Todos Personagens)</button>
+              <label class="rpg-btn rounded-lg px-3 py-2 text-xs cursor-pointer">
+                Importar JSON / Backup
+                <input type="file" accept=".json,application/json" onchange="handleJsonImportFile(event)" class="hidden" />
+              </label>
+            </div>
+            <p class="text-xs" style="color:var(--text-muted)">Compatível com itens avulsos, inventários de personagem e backups completos do Grimório.</p>
+          </div>
+        `;
+      }
+    }
+
+    function buildSvgQrPlaceholder(text) {
+      // Deterministic decorative matrix SVG representing the payload for quick visual sharing
+      let hash = 0;
+      for (let i = 0; i < text.length; i++) hash = ((hash << 5) - hash) + text.charCodeAt(i);
+      const size = 15;
+      let rects = '';
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const isFinder = (x < 3 && y < 3) || (x >= size - 3 && y < 3) || (x < 3 && y >= size - 3);
+          const bit = isFinder ? ((x === 0 || x === 2 || y === 0 || y === 2 || (x === 1 && y === 1)) ? 1 : 0)
+            : (Math.abs((hash + x * 31 + y * 17) % 3) === 0 ? 1 : 0);
+          if (bit) rects += `<rect x="${x * 10 + 10}" y="${y * 10 + 10}" width="10" height="10" fill="#120e0b"/>`;
+        }
+      }
+      return `<svg width="170" height="170" viewBox="0 0 170 170" class="rounded-xl bg-[#fbf6ec] p-1 border" style="border-color:var(--border-frame)">${rects}</svg>`;
+    }
+
+    function renderCharacters(char) {
+      document.getElementById('charactersList').innerHTML = state.characters.map(c => `
+        <div class="rpg-slot rounded-xl p-3 flex items-center justify-between gap-2 cursor-pointer ${c.id === char.id ? 'ring-1 ring-amber-400' : ''}"
+             onclick="switchCharacter('${c.id}')">
+          <div class="font-display font-bold text-sm">${escapeHtml(c.avatar || '🧙')} ${escapeHtml(c.name)} <span class="text-xs opacity-70">Nv.${c.level || 1}</span></div>
+          <span class="text-xs" style="color:var(--text-muted)">${(c.items || []).length} itens</span>
+        </div>
+      `).join('');
+
+      document.getElementById('charName').value = char.name || '';
+      document.getElementById('charAvatar').value = char.avatar || '';
+      document.getElementById('charClass').value = char.className || '';
+      document.getElementById('charRace').value = char.race || '';
+      document.getElementById('charLevel').value = char.level || 1;
+      document.getElementById('charMaxWeight').value = char.maxWeight || 60;
+      document.getElementById('charDesc').value = char.description || '';
+    }
+
+    function renderCustomization() {
+      const t = state.theme;
+      document.getElementById('customAccent').value = t.accent;
+      document.getElementById('customBg').value = t.bg;
+      document.getElementById('customSlotBorder').value = t.slotBorder;
+      document.getElementById('customFont').value = t.font;
+      document.getElementById('customTexture').checked = Boolean(t.texture);
+
+      document.querySelectorAll('.theme-btn').forEach(b => {
+        b.className = `theme-btn rounded-lg py-2.5 text-sm font-semibold ${b.dataset.themeChoice === t.mode ? 'rpg-btn' : 'rpg-btn-ghost'}`;
+      });
+
+      document.getElementById('categoriesManager').innerHTML = state.categories.map(c => `
+        <div class="rpg-slot rounded-lg px-3 py-2 flex items-center justify-between text-xs">
+          <span style="color:${c.color}">${c.icon} <strong>${escapeHtml(c.name)}</strong></span>
+          <button onclick="deleteCategory('${c.id}')" class="text-rose-400">Remover</button>
+        </div>
+      `).join('');
+
+      document.getElementById('raritiesManager').innerHTML = state.rarities.map(r => `
+        <div class="rpg-slot rounded-lg px-3 py-2 flex items-center justify-between text-xs">
+          <span style="color:${r.color}"><strong>${escapeHtml(r.name)}</strong></span>
+          <button onclick="deleteRarity('${r.id}')" class="text-rose-400">Remover</button>
+        </div>
+      `).join('');
+    }
+
+    // --- Item Modal & Actions ---
+    function openItemModal(item = null) {
+      const modal = document.getElementById('itemModal');
+      document.getElementById('itemModalTitle').textContent = item ? 'Editar Item' : 'Criar Item Personalizado';
+      document.getElementById('itemCategory').innerHTML = state.categories.map(c => `<option value="${c.id}">${c.icon} ${escapeHtml(c.name)}</option>`).join('');
+      document.getElementById('itemRarity').innerHTML = state.rarities.map(r => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('');
+      document.getElementById('iconPresets').innerHTML = ICON_PRESETS.map(ic => `<button type="button" class="rpg-btn-ghost rounded px-2 py-1 text-sm" onclick="document.getElementById('itemIcon').value='${ic}'">${ic}</button>`).join('');
+
+      document.getElementById('itemId').value = item?.id || '';
+      document.getElementById('itemName').value = item?.name || '';
+      document.getElementById('itemIcon').value = item?.icon || '⚔️';
+      document.getElementById('itemCategory').value = item?.categoryId || state.categories[0]?.id;
+      document.getElementById('itemRarity').value = item?.rarityId || state.rarities[0]?.id;
+      document.getElementById('itemType').value = item?.type || '';
+      document.getElementById('itemQty').value = item?.quantity || 1;
+      document.getElementById('itemWeight').value = item?.weight || 0;
+      document.getElementById('itemValue').value = item?.value || 0;
+      document.getElementById('itemLevel').value = item?.level || 0;
+      document.getElementById('itemDurability').value = item?.durability || '';
+      document.getElementById('itemDesc').value = item?.description || '';
+      document.getElementById('itemStats').value = item?.statsText || '';
+      document.getElementById('itemNotes').value = item?.notes || '';
+      delete modal.dataset.imageData;
+      if (item?.imageData) modal.dataset.imageData = item.imageData;
+
+      const cfList = document.getElementById('customFieldsList');
+      cfList.innerHTML = '';
+      (item?.customFields || []).forEach(cf => addCustomFieldRow(cf.key, cf.value));
+
+      modal.classList.remove('hidden');
+    }
+
+    function addCustomFieldRow(key = '', value = '') {
+      const row = document.createElement('div');
+      row.className = 'flex gap-2';
+      row.innerHTML = `
+        <input type="text" placeholder="Campo (ex: Escola)" value="${escapeHtml(key)}" class="cf-key rpg-slot flex-1 rounded-lg px-2.5 py-1.5 text-xs" style="color:var(--text-main)" />
+        <input type="text" placeholder="Valor (ex: Evocação)" value="${escapeHtml(value)}" class="cf-val rpg-slot flex-1 rounded-lg px-2.5 py-1.5 text-xs" style="color:var(--text-main)" />
+        <button type="button" onclick="this.parentElement.remove()" class="rpg-btn-ghost rounded px-2 text-xs text-rose-400">✕</button>
+      `;
+      document.getElementById('customFieldsList').appendChild(row);
+    }
+
+    window.openItemDetail = function(itemId) {
+      const char = getChar();
+      const item = char.items.find(i => i.id === itemId);
+      if (!item) return;
+      const rar = getRarity(item.rarityId);
+      const cat = getCategory(item.categoryId);
+      const modal = document.getElementById('detailModal');
+      document.getElementById('detailModalContent').innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-14 h-14 rounded-xl rpg-slot flex items-center justify-center text-3xl" style="border-color:${rar.color}">${renderItemVisual(item)}</div>
+            <div>
+              <h3 class="font-display text-lg font-bold" style="color:${rar.color}">${escapeHtml(item.name)}</h3>
+              <p class="text-xs" style="color:var(--text-muted)">${cat.icon} ${escapeHtml(cat.name)} • ${escapeHtml(rar.name)} • ${escapeHtml(item.type || 'Item')}</p>
+            </div>
+          </div>
+          <button onclick="document.getElementById('detailModal').classList.add('hidden')" class="rpg-btn-ghost rounded-lg px-3 py-1 text-sm">✕</button>
+        </div>
+        <p class="text-sm">${escapeHtml(item.description || 'Sem descrição.')}</p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <div class="rpg-slot rounded-lg p-2">Qtd: <strong>${item.quantity || 1}</strong></div>
+          <div class="rpg-slot rounded-lg p-2">Peso: <strong>${item.weight || 0} kg</strong></div>
+          <div class="rpg-slot rounded-lg p-2">Valor: <strong>${item.value || 0}</strong></div>
+          <div class="rpg-slot rounded-lg p-2">Nível: <strong>${item.level || 0}</strong></div>
+        </div>
+        ${item.statsText ? `<div class="text-xs rpg-slot rounded-lg p-2.5"><strong>Atributos:</strong> ${escapeHtml(item.statsText)}</div>` : ''}
+        ${item.durability ? `<div class="text-xs"><strong>Durabilidade:</strong> ${escapeHtml(item.durability)}</div>` : ''}
+        ${item.notes ? `<div class="text-xs" style="color:var(--text-muted)"><strong>Obs:</strong> ${escapeHtml(item.notes)}</div>` : ''}
+        ${(item.customFields || []).length ? `<div class="flex flex-wrap gap-1.5">${item.customFields.map(f => `<span class="rpg-slot rounded px-2 py-1 text-xs">${escapeHtml(f.key)}: <strong>${escapeHtml(f.value)}</strong></span>`).join('')}</div>` : ''}
+        <div class="flex flex-wrap gap-2 pt-2">
+          <button onclick="toggleFavorite('${item.id}')" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">${item.favorite ? '★ Favorito' : '☆ Favoritar'}</button>
+          <button onclick="editItemById('${item.id}')" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Editar</button>
+          <button onclick="deleteItemById('${item.id}')" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold text-rose-400">Excluir</button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    };
+
+    window.toggleFavorite = async function(itemId) {
+      const char = getChar();
+      const it = char.items.find(i => i.id === itemId);
+      if (!it) return;
+      it.favorite = !it.favorite;
+      await persistAndRender();
+      openItemDetail(itemId);
+    };
+
+    window.editItemById = function(itemId) {
+      document.getElementById('detailModal').classList.add('hidden');
+      const it = getChar().items.find(i => i.id === itemId);
+      if (it) openItemModal(it);
+    };
+
+    window.deleteItemById = async function(itemId) {
+      const ok = await confirmAction('Excluir Item', 'Deseja realmente remover este item do inventário?');
+      if (!ok) return;
+      document.getElementById('detailModal').classList.add('hidden');
+      const char = getChar();
+      pushUndo('Excluir item');
+      const removed = char.items.find(i => i.id === itemId);
+      char.items = char.items.filter(i => i.id !== itemId);
+      toast(`Removido: ${removed?.name || 'Item'}`, true);
+      await persistAndRender();
+    };
+
+    // --- Sharing & Trade Helpers ---
+    window.sendItemLan = function() {
+      const char = getChar();
+      const itemId = document.getElementById('shareItemSelect').value;
+      const item = char.items.find(i => i.id === itemId);
+      if (!item) return toast('Selecione um item para enviar.');
+      const payload = { type: 'SHARE_ITEM', room: state.lanRoom.code, item: structuredClone(item) };
+      lanChannel?.postMessage(payload);
+      if (wsSocket && wsSocket.readyState === WebSocket.OPEN) wsSocket.send(JSON.stringify(payload));
+      toast(`Item "${item.name}" enviado na sala ${state.lanRoom.code}.`);
+    };
+
+    window.connectWsLan = function() {
+      const url = document.getElementById('wsEndpointInput').value.trim();
+      state.lanRoom.wsUrl = url;
+      if (!url) return toast('Informe um endereço ws:// ou wss:// opcional.');
+      try {
+        wsSocket = new WebSocket(url);
+        wsSocket.onopen = () => toast('Conectado ao servidor WebSocket LAN.');
+        wsSocket.onmessage = (ev) => {
+          try {
+            const data = JSON.parse(ev.data);
+            if (data.type === 'SHARE_ITEM' && data.item) {
+              state.lanRoom.messages.unshift({ id: uid(), item: data.item });
+              renderShareAndTrade(getChar());
+              toast(`Novo item recebido via WebSocket: ${data.item.name}`);
+            }
+          } catch {}
+        };
+        wsSocket.onerror = () => toast('Não foi possível conectar ao WebSocket (modo offline/LAN local ativo).');
+      } catch { toast('URL WebSocket inválida.'); }
+    };
+
+    window.acceptLanItem = async function(msgId) {
+      const idx = state.lanRoom.messages.findIndex(m => m.id === msgId);
+      if (idx === -1) return;
+      const msg = state.lanRoom.messages[idx];
+      state.lanRoom.messages.splice(idx, 1);
+      await importItemObject(msg.item);
+    };
+
+    window.triggerBluetoothShare = async function() {
+      if (!navigator.bluetooth) return toast('Web Bluetooth não suportado neste navegador/dispositivo.');
+      try {
+        await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+        toast('Dispositivo Bluetooth selecionado.');
+      } catch {
+        toast('Seleção Bluetooth cancelada ou bloqueada pelo navegador.');
+      }
+    };
+
+    window.scanQrCamera = async function() {
+      if (!('BarcodeDetector' in window)) {
+        return toast('Leitor nativo indisponível neste navegador. Cole o código no campo ao lado.');
+      }
+      toast('Use um app de câmera ou cole o código QR decodificado no campo de importação.');
+    };
+
+    window.copyShareCode = async function(code) {
+      if (!code) return;
+      try { await navigator.clipboard.writeText(code); toast('Código copiado!'); }
+      catch { toast('Selecione e copie o código manualmente.'); }
+    };
+
+    window.importFromCodeOrJson = async function(raw) {
+      if (!raw || !raw.trim()) return toast('Cole um código ou JSON válido.');
+      try {
+        let obj;
+        const trimmed = raw.trim();
+        if (trimmed.startsWith('{')) obj = JSON.parse(trimmed);
+        else obj = decodeItemCode(trimmed);
+        if (!obj || !obj.name) throw new Error('Item inválido');
+        await importItemObject(obj);
+      } catch {
+        toast('Código ou JSON inválido.');
+      }
+    };
+
+    async function importItemObject(obj) {
+      const char = getChar();
+      pushUndo('Importar item');
+      const bagId = char.bags[char.activeBagIndex]?.id || char.bags[0].id;
+      const copy = {
+        ...obj,
+        id: uid(),
+        bagId,
+        slotIndex: findFreeSlot(char, bagId),
+        quantity: Number(obj.quantity) || 1
+      };
+      char.items.push(copy);
+      toast(`Item "${copy.name}" adicionado ao inventário!`, true);
+      await persistAndRender();
+    }
+
+    window.exportSelectedItemJson = function() {
+      const itemId = document.getElementById('shareItemSelect').value;
+      const item = getChar().items.find(i => i.id === itemId);
+      if (!item) return toast('Selecione um item.');
+      downloadJson(`item-${item.name.toLowerCase().replace(/\s+/g, '-')}.json`, item);
+    };
+
+    window.exportInventoryJson = function() {
+      const char = getChar();
+      downloadJson(`inventario-${char.name.toLowerCase().replace(/\s+/g, '-')}.json`, char);
+    };
+
+    window.exportFullBackupJson = function() {
+      downloadJson(`rpg-inventory-backup-${new Date().toISOString().slice(0, 10)}.json`, state);
+    };
+
+    function downloadJson(filename, data) {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast(`Exportado: ${filename}`);
+    }
+
+    window.handleJsonImportFile = async function(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        pushUndo('Importar JSON');
+        if (Array.isArray(parsed.characters)) {
+          state.characters = parsed.characters;
+          state.activeCharacterId = parsed.activeCharacterId || parsed.characters[0]?.id;
+          if (parsed.categories) state.categories = parsed.categories;
+          if (parsed.rarities) state.rarities = parsed.rarities;
+          if (parsed.theme) state.theme = parsed.theme;
+          toast('Backup completo restaurado!', true);
+        } else if (Array.isArray(parsed.items)) {
+          const importedChar = { ...parsed, id: uid() };
+          state.characters.push(importedChar);
+          state.activeCharacterId = importedChar.id;
+          toast(`Inventário "${importedChar.name}" importado!`, true);
+        } else if (parsed.name) {
+          await importItemObject(parsed);
+          return;
+        }
+        await persistAndRender();
+      } catch {
+        toast('Arquivo JSON inválido.');
+      }
+      ev.target.value = '';
+    };
+
+    window.removeTradeOfferA = async function(idx) {
+      state.trade.offerA.splice(idx, 1);
+      await persistAndRender();
+    };
+    window.removeTradeOfferB = async function(idx) {
+      state.trade.offerB.splice(idx, 1);
+      await persistAndRender();
+    };
+
+    window.deleteCategory = async function(id) {
+      if (state.categories.length <= 1) return toast('Mantenha ao menos uma categoria.');
+      state.categories = state.categories.filter(c => c.id !== id);
+      await persistAndRender();
+    };
+    window.deleteRarity = async function(id) {
+      if (state.rarities.length <= 1) return toast('Mantenha ao menos uma raridade.');
+      state.rarities = state.rarities.filter(r => r.id !== id);
+      await persistAndRender();
+    };
+
+    // --- PWA Setup ---
+    function setupPwa() {
+      const manifest = {
+        name: 'RPG Inventory',
+        short_name: 'RPG Inv',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#120e0b',
+        theme_color: '#d4a14a',
+        icons: [{ src: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%231a1410"/><text y=".9em" x="14" font-size="72">⚔️</text></svg>', sizes: '192x192', type: 'image/svg+xml' }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        document.getElementById('btnInstallPwa').classList.remove('hidden');
+      });
+
+      document.getElementById('btnInstallPwa').onclick = async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        document.getElementById('btnInstallPwa').classList.add('hidden');
+      };
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        const swCode = `
+          const CACHE = 'rpg-inventory-cache-v1';
+          self.addEventListener('install', e => {
+            e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./'])));
+            self.skipWaiting();
+          });
+          self.addEventListener('fetch', e => {
+            e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match('./'))));
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).then(() => {
+          document.getElementById('pwaStatusBadge').textContent = 'PWA Ativo';
+        }).catch(() => {});
+      }
+    }
+
+    // --- Event Listeners ---
+    function bindEvents() {
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.onclick = () => { state.activeTab = btn.dataset.tab; persistAndRender(); };
+      });
+
+      document.getElementById('characterSelect').onchange = (e) => {
+        state.activeCharacterId = e.target.value;
+        persistAndRender();
+      };
+
+      document.getElementById('btnNewItemTop').onclick = () => openItemModal();
+      document.getElementById('closeItemModal').onclick = () => document.getElementById('itemModal').classList.add('hidden');
+      document.getElementById('cancelItemModal').onclick = () => document.getElementById('itemModal').classList.add('hidden');
+      document.getElementById('btnAddCustomField').onclick = () => addCustomFieldRow();
+
+      document.getElementById('itemImageFile').onchange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          document.getElementById('itemModal').dataset.imageData = reader.result;
+          toast('Imagem anexada ao item.');
+        };
+        reader.readAsDataURL(file);
+      };
+
+      document.getElementById('itemForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const char = getChar();
+        const existingId = document.getElementById('itemId').value;
+        pushUndo(existingId ? 'Editar item' : 'Criar item');
+
+        const customFields = Array.from(document.querySelectorAll('#customFieldsList > div')).map(row => ({
+          key: row.querySelector('.cf-key').value.trim(),
+          value: row.querySelector('.cf-val').value.trim()
+        })).filter(f => f.key || f.value);
+
+        const bagId = char.bags[char.activeBagIndex]?.id || char.bags[0].id;
+        const payload = {
+          id: existingId || uid(),
+          bagId,
+          slotIndex: existingId ? (char.items.find(i => i.id === existingId)?.slotIndex ?? findFreeSlot(char, bagId)) : findFreeSlot(char, bagId),
+          name: document.getElementById('itemName').value.trim(),
+          icon: document.getElementById('itemIcon').value.trim() || '⚔️',
+          imageData: document.getElementById('itemModal').dataset.imageData || '',
+          categoryId: document.getElementById('itemCategory').value,
+          rarityId: document.getElementById('itemRarity').value,
+          type: document.getElementById('itemType').value.trim(),
+          quantity: Math.max(1, Number(document.getElementById('itemQty').value) || 1),
+          weight: Math.max(0, Number(document.getElementById('itemWeight').value) || 0),
+          value: Math.max(0, Number(document.getElementById('itemValue').value) || 0),
+          level: Math.max(0, Number(document.getElementById('itemLevel').value) || 0),
+          durability: document.getElementById('itemDurability').value.trim(),
+          description: document.getElementById('itemDesc').value.trim(),
+          statsText: document.getElementById('itemStats').value.trim(),
+          notes: document.getElementById('itemNotes').value.trim(),
+          customFields,
+          favorite: existingId ? Boolean(char.items.find(i => i.id === existingId)?.favorite) : false
+        };
+
+        if (existingId) {
+          char.items = char.items.map(i => i.id === existingId ? payload : i);
+        } else {
+          char.items.push(payload);
+        }
+        document.getElementById('itemModal').classList.add('hidden');
+        toast(existingId ? 'Item atualizado!' : 'Item criado!', true);
+        await persistAndRender();
+      };
+
+      // Bags & filters
+      document.getElementById('bagsBar').onclick = (e) => {
+        const btn = e.target.closest('.bag-tab');
+        if (!btn) return;
+        getChar().activeBagIndex = Number(btn.dataset.bagIdx);
+        persistAndRender();
+      };
+
+      document.getElementById('btnAddBag').onclick = async () => {
+        const char = getChar();
+        const name = prompt('Nome da nova bolsa:');
+        if (!name) return;
+        char.bags.push({ id: uid(), name: name.trim(), capacity: 16 });
+        char.activeBagIndex = char.bags.length - 1;
+        toast(`Bolsa "${name.trim()}" criada.`);
+        await persistAndRender();
+      };
+
+      document.getElementById('btnResizeBag').onclick = async () => {
+        const char = getChar();
+        const bag = char.bags[char.activeBagIndex];
+        const next = Number(prompt(`Capacidade atual: ${bag.capacity}. Nova capacidade (4 a 120):`, bag.capacity));
+        if (!next || next < 4 || next > 120) return;
+        bag.capacity = next;
+        toast(`Capacidade alterada para ${next} espaços.`);
+        await persistAndRender();
+      };
+
+      document.getElementById('btnSortBag').onclick = async () => {
+        const char = getChar();
+        const bag = char.bags[char.activeBagIndex];
+        pushUndo('Organizar bolsa');
+        const items = char.items.filter(i => i.bagId === bag.id).sort((a, b) => a.name.localeCompare(b.name));
+        items.forEach((it, idx) => { it.slotIndex = idx; });
+        toast('Bolsa organizada em ordem alfabética.', true);
+        await persistAndRender();
+      };
+
+      ['searchInput', 'filterCategory', 'filterRarity'].forEach(id => {
+        document.getElementById(id).oninput = () => renderInventory(getChar());
+      });
+
+      document.getElementById('filterFavBtn').onclick = (e) => {
+        const btn = e.currentTarget;
+        btn.dataset.active = btn.dataset.active === '1' ? '0' : '1';
+        btn.className = `flex-1 rounded-lg px-2.5 py-2 text-xs font-semibold ${btn.dataset.active === '1' ? 'rpg-btn' : 'rpg-btn-ghost'}`;
+        renderInventory(getChar());
+      };
+
+      document.querySelectorAll('.view-btn').forEach(b => {
+        b.onclick = () => { state.viewMode = b.dataset.view; persistAndRender(); };
+      });
+
+      // Equipment custom slot
+      document.getElementById('btnAddEquipSlot').onclick = async () => {
+        const label = prompt('Nome do espaço de equipamento (ex: Manto, Relíquia):');
+        if (!label) return;
+        getChar().equipSlots.push({ id: uid(), label: label.trim(), icon: '❖' });
+        await persistAndRender();
+      };
+
+      // Economy
+      document.getElementById('btnAddCurrency').onclick = async () => {
+        const name = prompt('Nome da moeda (ex: Estrelas Arcanas):');
+        if (!name) return;
+        const symbol = prompt('Símbolo (ex: EA):', name.slice(0, 2).toUpperCase()) || 'M';
+        getChar().currencies.push({ id: uid(), name: name.trim(), symbol: symbol.trim(), amount: 0, color: '#38bdf8' });
+        await persistAndRender();
+      };
+
+      document.getElementById('txForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const char = getChar();
+        const type = document.getElementById('txType').value;
+        const cid = document.getElementById('txCurrency').value;
+        const amount = Math.abs(Number(document.getElementById('txAmount').value) || 0);
+        const note = document.getElementById('txNote').value.trim();
+        const coin = char.currencies.find(c => c.id === cid);
+        if (!coin || !amount) return;
+
+        pushUndo('Transação econômica');
+        const isPositive = type === 'add' || type === 'sell';
+        const delta = isPositive ? amount : -amount;
+        coin.amount = Number((coin.amount + delta).toFixed(2));
+        const labelMap = { add: 'Recebimento', remove: 'Gasto', buy: 'Compra', sell: 'Venda' };
+        char.transactions.unshift({ id: uid(), label: labelMap[type], delta, symbol: coin.symbol, note, date: Date.now() });
+        document.getElementById('txAmount').value = '';
+        document.getElementById('txNote').value = '';
+        toast('Transação registrada!', true);
+        await persistAndRender();
+      };
+
+      // Share & Trade
+      document.querySelectorAll('.share-sub').forEach(b => {
+        b.onclick = () => { state.shareSubTab = b.dataset.sub; renderShareAndTrade(getChar()); };
+      });
+      document.getElementById('shareItemSelect').onchange = () => renderShareAndTrade(getChar());
+
+      document.getElementById('tradeAddA').onchange = async (e) => {
+        const id = e.target.value;
+        if (!id) return;
+        const item = getChar().items.find(i => i.id === id);
+        if (!item) return;
+        if (state.trade.offerA.some(o => o.id === id)) return toast('Item já adicionado à oferta.');
+        state.trade.offerA.push({ id: item.id, name: item.name, quantity: 1 });
+        e.target.value = '';
+        await persistAndRender();
+      };
+
+      document.getElementById('btnTradeAddB').onclick = async () => {
+        const name = document.getElementById('tradeCustomBName').value.trim();
+        const qty = Math.max(1, Number(document.getElementById('tradeCustomBQty').value) || 1);
+        if (!name) return;
+        state.trade.offerB.push({ id: uid(), name, quantity: qty });
+        document.getElementById('tradeCustomBName').value = '';
+        await persistAndRender();
+      };
+
+      document.getElementById('tradeConfirmA').onchange = (e) => { state.trade.confirmA = e.target.checked; Storage.save(state); };
+      document.getElementById('tradeConfirmB').onchange = (e) => { state.trade.confirmB = e.target.checked; Storage.save(state); };
+      document.getElementById('tradeNameB').oninput = (e) => { state.trade.nameB = e.target.value; };
+
+      document.getElementById('btnTradeCancel').onclick = async () => {
+        state.trade = { offerA: [], offerB: [], confirmA: false, confirmB: false, nameB: 'Jogador B (Convidado)' };
+        toast('Troca cancelada.');
+        await persistAndRender();
+      };
+
+      document.getElementById('btnExecuteTrade').onclick = async () => {
+        if (!state.trade.confirmA || !state.trade.confirmB) {
+          return toast('Ambos os jogadores precisam marcar Confirmar para concluir a troca.');
+        }
+        const char = getChar();
+        pushUndo('Concluir troca');
+
+        // Remove offered items from A safely (no duplication)
+        for (const offer of state.trade.offerA) {
+          const idx = char.items.findIndex(i => i.id === offer.id);
+          if (idx !== -1) {
+            const it = char.items[idx];
+            if ((it.quantity || 1) > offer.quantity) it.quantity -= offer.quantity;
+            else char.items.splice(idx, 1);
+          }
+        }
+
+        // Add received items from B
+        const bagId = char.bags[char.activeBagIndex]?.id || char.bags[0].id;
+        for (const offer of state.trade.offerB) {
+          char.items.push({
+            id: uid(),
+            bagId,
+            slotIndex: findFreeSlot(char, bagId),
+            name: offer.name,
+            icon: '🤝',
+            categoryId: state.categories[state.categories.length - 1]?.id || 'custom',
+            rarityId: state.rarities[0]?.id || 'common',
+            quantity: offer.quantity,
+            weight: 0,
+            value: 0,
+            description: `Recebido em troca com ${state.trade.nameB}.`
+          });
+        }
+
+        state.trade.offerA = [];
+        state.trade.offerB = [];
+        state.trade.confirmA = false;
+        state.trade.confirmB = false;
+        toast('Troca concluída com sucesso!', true);
+        await persistAndRender();
+      };
+
+      // Characters
+      document.getElementById('btnCreateCharacter').onclick = async () => {
+        const name = prompt('Nome do novo personagem:');
+        if (!name) return;
+        const c = createDefaultCharacter(name.trim());
+        state.characters.push(c);
+        state.activeCharacterId = c.id;
+        toast(`Personagem "${c.name}" criado!`);
+        await persistAndRender();
+      };
+
+      window.switchCharacter = (id) => { state.activeCharacterId = id; persistAndRender(); };
+
+      document.getElementById('characterForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const char = getChar();
+        char.name = document.getElementById('charName').value.trim() || 'Sem Nome';
+        char.avatar = document.getElementById('charAvatar').value.trim() || '🧙‍♂️';
+        char.className = document.getElementById('charClass').value.trim();
+        char.race = document.getElementById('charRace').value.trim();
+        char.level = Math.max(1, Number(document.getElementById('charLevel').value) || 1);
+        char.maxWeight = Math.max(0, Number(document.getElementById('charMaxWeight').value) || 60);
+        char.description = document.getElementById('charDesc').value.trim();
+        toast('Ficha do personagem salva!');
+        await persistAndRender();
+      };
+
+      document.getElementById('btnDeleteCharacter').onclick = async () => {
+        if (state.characters.length <= 1) return toast('Você precisa manter ao menos um personagem.');
+        const ok = await confirmAction('Excluir Personagem', 'Todo o inventário deste personagem será removido.');
+        if (!ok) return;
+        state.characters = state.characters.filter(c => c.id !== state.activeCharacterId);
+        state.activeCharacterId = state.characters[0].id;
+        toast('Personagem excluído.');
+        await persistAndRender();
+      };
+
+      // Customization
+      document.querySelectorAll('.theme-btn').forEach(b => {
+        b.onclick = async () => { state.theme.mode = b.dataset.themeChoice; await persistAndRender(); };
+      });
+
+      document.getElementById('btnSaveTheme').onclick = async () => {
+        state.theme.accent = document.getElementById('customAccent').value;
+        state.theme.bg = document.getElementById('customBg').value;
+        state.theme.slotBorder = document.getElementById('customSlotBorder').value;
+        state.theme.font = document.getElementById('customFont').value;
+        state.theme.texture = document.getElementById('customTexture').checked;
+        toast('Aparência salva!');
+        await persistAndRender();
+      };
+
+      document.getElementById('btnAddCategory').onclick = async () => {
+        const name = prompt('Nome da categoria:');
+        if (!name) return;
+        const icon = prompt('Ícone/Emoji:', '❖') || '❖';
+        const color = prompt('Cor HEX:', '#d4a14a') || '#d4a14a';
+        state.categories.push({ id: uid(), name: name.trim(), icon, color });
+        await persistAndRender();
+      };
+
+      document.getElementById('btnAddRarity').onclick = async () => {
+        const name = prompt('Nome da raridade:');
+        if (!name) return;
+        const color = prompt('Cor HEX:', '#f43f5e') || '#f43f5e';
+        state.rarities.push({ id: uid(), name: name.trim(), color });
+        await persistAndRender();
+      };
+
+      // BroadcastChannel for LAN/tab sync
+      if ('BroadcastChannel' in window) {
+        lanChannel = new BroadcastChannel('rpg_inventory_lan_room');
+        lanChannel.onmessage = (ev) => {
+          const msg = ev.data;
+          if (msg?.type === 'SHARE_ITEM' && msg.room === state.lanRoom.code && msg.item) {
+            state.lanRoom.messages.unshift({ id: uid(), item: msg.item });
+            renderShareAndTrade(getChar());
+            toast(`Item recebido na sala LAN: ${msg.item.name}`);
+          }
+        };
+      }
+    }
+
+    // --- Boot ---
+    (async function init() {
+      const saved = await Storage.load();
+      if (saved && Array.isArray(saved.characters) && saved.characters.length > 0) {
+        state = { ...DEFAULT_STATE, ...saved };
+      } else {
+        const initialChar = createDefaultCharacter('Guardião Inicial');
+        state.characters = [initialChar];
+        state.activeCharacterId = initialChar.id;
+      }
+      setupPwa();
+      bindEvents();
+      applyTheme();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
