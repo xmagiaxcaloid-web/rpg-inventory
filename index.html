@@ -85,6 +85,115 @@
       transform: scale(1.03);
     }
 
+    /* Albion Online-inspired Equipment Layout */
+    .albion-loadout-stage {
+      position: relative;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(212, 161, 74, 0.12), transparent 58%),
+        linear-gradient(180deg, rgba(21, 16, 13, 0.92), rgba(14, 10, 8, 0.96));
+      border: 1px solid var(--border-frame);
+      border-radius: 1rem;
+      padding: 1.25rem;
+    }
+
+    .albion-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.85rem;
+      max-width: 540px;
+      margin: 0 auto;
+      align-items: center;
+    }
+
+    .albion-slot {
+      position: relative;
+      min-height: 122px;
+      border-radius: 0.85rem;
+      background:
+        linear-gradient(145deg, rgba(255, 232, 185, 0.08), rgba(18, 14, 11, 0.92) 45%, rgba(0, 0, 0, 0.96));
+      border: 2px solid var(--border-slot);
+      box-shadow:
+        inset 0 0 0 1px rgba(0, 0, 0, 0.7),
+        0 6px 16px rgba(0, 0, 0, 0.5);
+      transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.55rem;
+      cursor: pointer;
+    }
+
+    .albion-slot:hover {
+      transform: translateY(-3px) scale(1.015);
+      border-color: var(--accent);
+      box-shadow:
+        0 0 18px color-mix(in srgb, var(--slot-rarity, var(--accent)) 45%, transparent),
+        0 10px 20px rgba(0, 0, 0, 0.6);
+    }
+
+    .albion-slot.equipped {
+      border-color: var(--slot-rarity, var(--accent));
+      box-shadow:
+        inset 0 0 16px color-mix(in srgb, var(--slot-rarity, var(--accent)) 22%, transparent),
+        0 0 14px color-mix(in srgb, var(--slot-rarity, var(--accent)) 35%, transparent);
+    }
+
+    .albion-tier-badge {
+      position: absolute;
+      top: -6px;
+      left: -6px;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 5px;
+      border-radius: 0.45rem;
+      font-family: var(--font-display);
+      font-size: 0.7rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, #3a2b1a, #16100a);
+      border: 1.5px solid var(--slot-rarity, var(--accent));
+      color: #f7e6c4;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+select.equip-select,
+select.equip-select option {
+  color: #111111 !important;
+  background-color: #f4ead7 !important;
+}
+
+.albion-item-visual {
+  width: 54px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.1rem;
+  line-height: 1;
+}
+
+.albion-item-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 0.4rem;
+}
+
+    .albion-qty-badge {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(12, 9, 7, 0.88);
+      border: 1px solid rgba(212, 161, 74, 0.45);
+      color: #f5d07a;
+    }
+
     .rpg-btn {
       background: linear-gradient(180deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 72%, black) 100%);
       color: #16100a;
@@ -117,94 +226,32 @@
 
     .animate-pop { animation: popIn 0.2s ease-out; }
 
-    /* Custom scrollbar */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: var(--bg-app); }
     ::-webkit-scrollbar-thumb { background: var(--border-frame); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
- /* === Responsividade Mobile - RPG Inventory === */
-@media (max-width: 768px) {
-  body {
-    overflow-x: hidden;
-  }
 
-  /* Topo e seletor de personagem */
-  header,
-  .topbar,
-  .header-bar {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
+    @media (max-width: 768px) {
+      body { overflow-x: hidden; }
+      header, .topbar, .header-bar { flex-wrap: wrap; gap: 8px; }
+      nav, .tabs, .nav-tabs {
+        display: flex; flex-wrap: nowrap; overflow-x: auto;
+        -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 6px; padding-bottom: 4px;
+      }
+      nav::-webkit-scrollbar, .tabs::-webkit-scrollbar, .nav-tabs::-webkit-scrollbar { display: none; }
+      nav button, .tabs button, .nav-tabs button { flex: 0 0 auto; white-space: nowrap; }
+      .stats-grid, .status-bar, .summary-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+      .filters, .toolbar, .search-row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+      .filters input[type="search"], .filters input[type="text"], .toolbar input[type="search"], .toolbar input[type="text"] { grid-column: 1 / -1; width: 100%; }
+      .inventory-grid, .slots-grid, .bag-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; }
+      .albion-grid { gap: 0.55rem; }
+      .albion-slot { min-height: 104px; }
+    }
 
-  /* Abas principais em trilho rolável sem quebrar feio */
-  nav,
-  .tabs,
-  .nav-tabs {
-    display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    gap: 6px;
-    padding-bottom: 4px;
-  }
-
-  nav::-webkit-scrollbar,
-  .tabs::-webkit-scrollbar,
-  .nav-tabs::-webkit-scrollbar {
-    display: none;
-  }
-
-  nav button,
-  .tabs button,
-  .nav-tabs button {
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-
-  /* Faixa de stats (Personagem, Classe, Nível, Carga, Equipados, PO) */
-  .stats-grid,
-  .status-bar,
-  .summary-grid {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 8px !important;
-  }
-
-  /* Barra de filtros */
-  .filters,
-  .toolbar,
-  .search-row {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 8px !important;
-  }
-
-  .filters input[type="search"],
-  .filters input[type="text"],
-  .toolbar input[type="search"],
-  .toolbar input[type="text"] {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
-
-  /* Grade de slots da mochila */
-  .inventory-grid,
-  .slots-grid,
-  .bag-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 6px !important;
-  }
-}
-
-@media (max-width: 420px) {
-  .inventory-grid,
-  .slots-grid,
-  .bag-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-}
- </style>
+    @media (max-width: 420px) {
+      .inventory-grid, .slots-grid, .bag-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    }
+  </style>
 </head>
 <body class="parchment-texture" data-theme="dark">
   <div id="app" class="min-h-screen flex flex-col">
@@ -224,7 +271,6 @@
           </div>
         </div>
 
-        <!-- Active Character Switcher + Quick Actions -->
         <div class="flex flex-wrap items-center gap-2">
           <select id="characterSelect" aria-label="Selecionar personagem" class="rpg-btn-ghost rounded-lg px-3 py-2 text-sm font-medium outline-none"></select>
           <button id="btnInstallPwa" class="hidden rpg-btn-ghost rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold">Instalar PWA</button>
@@ -232,20 +278,17 @@
         </div>
       </div>
 
-      <!-- Navigation Tabs -->
       <nav class="max-w-7xl mx-auto mt-3 flex items-center gap-1.5 overflow-x-auto pb-1" aria-label="Navegação principal">
         <button data-tab="inventory" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-display font-semibold whitespace-nowrap">🎒 Inventário</button>
         <button data-tab="equipment" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-display font-semibold whitespace-nowrap">🛡️ Equipamentos</button>
         <button data-tab="economy" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-display font-semibold whitespace-nowrap">🪙 Economia</button>
-        <button data-tab="share" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-display font-semibold whitespace-nowrap">🔗 Compartilhar & Trocar</button>
+        <button data-tab="share" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-display font-semibold whitespace-nowrap">🔗 Partilhar & Trocar</button>
         <button data-tab="character" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-display font-semibold whitespace-nowrap">🧙 Personagem</button>
         <button data-tab="customize" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-display font-semibold whitespace-nowrap">🎨 Personalização</button>
       </nav>
     </header>
 
-    <!-- Main Content -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
-      <!-- Character Summary Strip -->
       <section id="summaryStrip" class="rpg-panel rounded-2xl p-3.5 sm:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></section>
 
       <!-- TAB 1: INVENTORY -->
@@ -255,7 +298,7 @@
             <div id="bagsBar" class="flex flex-wrap items-center gap-2"></div>
             <div class="flex flex-wrap items-center gap-2">
               <button id="btnAddBag" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">+ Nova Bolsa</button>
-              <button id="btnResizeBag" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Capacidade</button>
+              <button id="btnResizeBag" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Capacidade (até 500)</button>
               <button id="btnSortBag" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Organizar</button>
             </div>
           </div>
@@ -278,17 +321,20 @@
         <div id="inventoryContainer" class="rpg-panel rounded-2xl p-4"></div>
       </section>
 
-      <!-- TAB 2: EQUIPMENT -->
+      <!-- TAB 2: EQUIPMENT (Albion Online Style) -->
       <section id="tab-equipment" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div class="lg:col-span-2 rpg-panel rounded-2xl p-4 sm:p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="font-display text-lg font-bold" style="color: var(--accent);">Equipamentos do Personagem</h2>
-              <p class="text-sm" style="color: var(--text-muted);">Arraste itens do inventário ou clique em um espaço para equipar/remover.</p>
+              <p class="text-sm" style="color: var(--text-muted);">Arraste itens do inventário ou clique num espaço para equipar/remover.</p>
             </div>
             <button id="btnAddEquipSlot" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">+ Espaço Personalizado</button>
           </div>
-          <div id="equipmentSlotsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+
+          <div class="albion-loadout-stage">
+            <div id="equipmentSlotsGrid" class="albion-grid"></div>
+          </div>
         </div>
 
         <div class="space-y-4">
@@ -337,26 +383,22 @@
         </div>
       </section>
 
-      <!-- TAB 4: SHARE & TRADE -->
+      <!-- TAB 4: SHARE & TRADE (Código apenas) -->
       <section id="tab-share" class="tab-panel hidden space-y-5">
         <div class="rpg-panel rounded-2xl p-4 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="font-display text-lg font-bold" style="color: var(--accent);">Compartilhamento entre Jogadores</h2>
-              <p class="text-sm" style="color: var(--text-muted);">Envie itens por Rede Local (BroadcastChannel + WebSocket opcional), Bluetooth, QR Code, Código ou JSON.</p>
+              <h2 class="font-display text-lg font-bold" style="color: var(--accent);">Partilha por Código</h2>
+              <p class="text-sm" style="color: var(--text-muted);">Gera ou cola um código único para partilhar e importar itens.</p>
             </div>
             <div class="flex flex-wrap gap-1.5" id="shareSubTabs">
-              <button data-sub="lan" class="share-sub rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Rede Local (LAN)</button>
-              <button data-sub="bt" class="share-sub rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Bluetooth</button>
-              <button data-sub="qr" class="share-sub rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">QR Code</button>
-              <button data-sub="code" class="share-sub rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Código</button>
-              <button data-sub="json" class="share-sub rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">JSON / Backup</button>
+              <button data-sub="code" class="share-sub rpg-btn rounded-lg px-3 py-1.5 text-xs font-semibold">Código</button>
             </div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div class="space-y-2">
-              <label class="text-xs font-display uppercase tracking-wider" style="color: var(--text-muted);">Selecionar Item para Compartilhar</label>
+              <label class="text-xs font-display uppercase tracking-wider" style="color: var(--text-muted);">Selecionar Item para Partilhar</label>
               <select id="shareItemSelect" class="rpg-slot w-full rounded-lg px-3 py-2 text-sm" style="color: var(--text-main);"></select>
               <div id="shareItemPreview" class="rpg-slot rounded-xl p-3 text-sm space-y-1"></div>
             </div>
@@ -364,15 +406,13 @@
           </div>
         </div>
 
-        <!-- Trade Workbench -->
         <div class="rpg-panel rounded-2xl p-4 sm:p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="font-display text-lg font-bold" style="color: var(--accent);">Sistema de Troca de Itens (Bancada Dupla)</h2>
-              <p class="text-sm" style="color: var(--text-muted);">Ambos os lados precisam confirmar. Atualização atômica sem duplicação, com opção de desfazer.</p>
+              <p class="text-sm" style="color: var(--text-muted);">Ambos os lados precisam confirmar. Atualização atómica sem duplicação, com opção de desfazer.</p>
             </div>
             <div class="flex items-center gap-2">
-              <button id="btnTradeSyncRoom" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Sincronizar Aba (LAN)</button>
               <button id="btnTradeCancel" class="rpg-btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Cancelar Troca</button>
             </div>
           </div>
@@ -593,7 +633,6 @@
             </label>
           </div>
 
-          <!-- Dynamic Custom Fields -->
           <div class="space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-display uppercase" style="color: var(--text-muted);">Campos Personalizados (Sistema de RPG)</span>
@@ -610,12 +649,10 @@
       </div>
     </div>
 
-    <!-- Item Detail Modal -->
     <div id="detailModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-3">
       <div id="detailModalContent" class="rpg-panel rounded-2xl w-full max-w-lg p-5 space-y-4 animate-pop"></div>
     </div>
 
-    <!-- Confirmation Modal -->
     <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
       <div class="rpg-panel rounded-2xl w-full max-w-md p-5 space-y-4 animate-pop">
         <h3 id="confirmTitle" class="font-display text-lg font-bold" style="color: var(--accent);">Confirmar Ação</h3>
@@ -627,25 +664,10 @@
       </div>
     </div>
 
-    <!-- Toast + Undo Bar -->
     <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-3 sm:px-0 pointer-events-none"></div>
   </div>
 
   <script>
-    /**
-     * RPG Inventory PWA — Single-File Offline-First Application
-     * Architecture:
-     *  1. IndexedDB Layer (rpg_inventory_db) with safe fallback to localStorage
-     *  2. PWA Manifest & Service Worker registration (with graceful sandbox handling)
-     *  3. State Management + Undo Stack
-     *  4. Inventory (Grid/List/Category, Drag&Drop, Bags, Filters, Favorites)
-     *  5. Equipment Slots + Live Attribute Aggregation
-     *  6. Economy & Transaction Ledger
-     *  7. Sharing (LAN/BroadcastChannel + Optional WebSocket, Bluetooth API check, SVG QR, Code, JSON)
-     *  8. Dual-Party Trade Workbench
-     *  9. Customization (Themes, Fonts, Categories, Rarities)
-     */
-
     const DB_NAME = 'rpg_inventory_db_v1';
     const DB_VERSION = 1;
     const STORE_NAME = 'state';
@@ -667,26 +689,47 @@
     ];
 
     const DEFAULT_RARITIES = [
-      { id: 'common', name: 'Comum', color: '#9ca3af' },
-      { id: 'uncommon', name: 'Incomum', color: '#22c55e' },
-      { id: 'rare', name: 'Raro', color: '#3b82f6' },
-      { id: 'epic', name: 'Épico', color: '#a855f7' },
-      { id: 'legendary', name: 'Lendário', color: '#f59e0b' },
-      { id: 'mythic', name: 'Mítico', color: '#ef4444' }
+      { id: 'common', name: 'Comum', color: '#9ca3af', tier: 'I' },
+      { id: 'uncommon', name: 'Incomum', color: '#22c55e', tier: 'II' },
+      { id: 'rare', name: 'Raro', color: '#3b82f6', tier: 'III' },
+      { id: 'epic', name: 'Épico', color: '#a855f7', tier: 'IV' },
+      { id: 'legendary', name: 'Lendário', color: '#f59e0b', tier: 'V' },
+      { id: 'mythic', name: 'Mítico', color: '#ef4444', tier: 'VI' }
     ];
+const DEFAULT_EQUIP_SLOTS = [
+  { id: 'bag', label: 'Bolsa', icon: '🎒', col: 1, row: 1 },
+  { id: 'head', label: 'Cabeça', icon: '🪖', col: 2, row: 1 },
+  { id: 'necklace', label: 'Colar', icon: '💠', col: 3, row: 1 },
+  { id: 'main_hand', label: 'Mão Primária', icon: '🗡️', col: 1, row: 2 },
+  { id: 'chest', label: 'Peitoral', icon: '🥋', col: 2, row: 2 },
+  { id: 'off_hand', label: 'Mão Secundária', icon: '🛡️', col: 3, row: 2 },
+  { id: 'rings', label: 'Anel', icon: '💍', col: 1, row: 3 },
+  { id: 'feet', label: 'Botas', icon: '🥾', col: 2, row: 3 },
+  { id: 'pet_mount', label: 'Pet & Montaria', icon: '🐎', col: 3, row: 3 }
+];
 
-    const DEFAULT_EQUIP_SLOTS = [
-      { id: 'head', label: 'Cabeça', icon: '🪖' },
-      { id: 'chest', label: 'Peitoral', icon: '🥋' },
-      { id: 'legs', label: 'Pernas', icon: '🦵' },
-      { id: 'feet', label: 'Pés', icon: '🥾' },
-      { id: 'hands', label: 'Mãos', icon: '🧤' },
-      { id: 'main_hand', label: 'Arma principal', icon: '🗡️' },
-      { id: 'off_hand', label: 'Arma secundária', icon: '🛡️' },
-      { id: 'accessories', label: 'Acessórios', icon: '📿' },
-      { id: 'rings', label: 'Anéis', icon: '💍' },
-      { id: 'necklace', label: 'Colar', icon: '💠' }
-    ];
+function extractBagCapacity(item) {
+  if (!item) return null;
+  const fromFields = (item.customFields || []).find(f => /capacidade|bolsa|espa[çc]os/i.test(f.key || ''));
+  if (fromFields) {
+    const n = parseInt(String(fromFields.value).replace(/\D+/g, ''), 10);
+    if (n >= 4 && n <= 500) return n;
+  }
+  const fromStats = parseStatsString(item.statsText || '');
+  const statCap = fromStats.Capacidade || fromStats.Bolsa || fromStats.Espaços;
+  if (statCap && statCap >= 4 && statCap <= 500) return Number(statCap);
+  const matchName = String(item.name || '').match(/\b(10|12|20|30|50|100|200|500)\b/);
+  return matchName ? Number(matchName[1]) : null;
+}
+
+function syncEquippedBagCapacity(char) {
+  const bag = char.bags?.[char.activeBagIndex] || char.bags?.[0];
+  if (!bag) return;
+  if (typeof bag.baseCapacity !== 'number') bag.baseCapacity = bag.capacity || 24;
+  const equippedBag = char.equipment?.bag;
+  const bonusCap = extractBagCapacity(equippedBag);
+  bag.capacity = bonusCap ? Math.min(500, bonusCap) : bag.baseCapacity;
+}
 
     const ICON_PRESETS = ['⚔️', '🛡️', '🧪', '📜', '💍', '🗝️', '🏹', '🪄', '🍖', '💎', '👑', '🪖', '🥾', '🔮'];
 
@@ -707,8 +750,8 @@
           { id: uid(), name: 'Bolsa de Recursos', capacity: 16 }
         ],
         activeBagIndex: 0,
-        items: [], // Clean start; user creates items or imports
-        equipment: {}, // slotId -> item object
+        items: [],
+        equipment: {},
         equipSlots: DEFAULT_EQUIP_SLOTS.map(s => ({ ...s })),
         currencies: [
           { id: 'gold', name: 'Ouro', symbol: 'PO', amount: 0, color: '#f59e0b' },
@@ -722,7 +765,7 @@
     const DEFAULT_STATE = {
       activeTab: 'inventory',
       viewMode: 'grid',
-      shareSubTab: 'lan',
+      shareSubTab: 'code',
       activeCharacterId: null,
       characters: [],
       categories: DEFAULT_CATEGORIES,
@@ -735,12 +778,6 @@
         font: "'Cinzel', Georgia, serif",
         texture: true
       },
-      lanRoom: {
-        code: 'GUILD-' + Math.floor(1000 + Math.random() * 9000),
-        wsUrl: '',
-        connected: false,
-        messages: []
-      },
       trade: {
         offerA: [],
         offerB: [],
@@ -750,7 +787,6 @@
       }
     };
 
-    // --- IndexedDB Storage Layer ---
     const Storage = {
       db: null,
       async init() {
@@ -759,9 +795,7 @@
             const req = indexedDB.open(DB_NAME, DB_VERSION);
             req.onupgradeneeded = () => {
               const db = req.result;
-              if (!db.objectStoreNames.contains(STORE_NAME)) {
-                db.createObjectStore(STORE_NAME);
-              }
+              if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
             };
             req.onsuccess = () => resolve(req.result);
             req.onerror = () => reject(req.error);
@@ -789,9 +823,7 @@
         } catch { return null; }
       },
       async save(data) {
-        try {
-          localStorage.setItem('rpg_inventory_fallback_v1', JSON.stringify(data));
-        } catch {}
+        try { localStorage.setItem('rpg_inventory_fallback_v1', JSON.stringify(data)); } catch {}
         if (!this.db) return;
         try {
           await new Promise((resolve, reject) => {
@@ -804,12 +836,9 @@
       }
     };
 
-    // --- App Runtime State & Undo ---
     let state = structuredClone(DEFAULT_STATE);
     const undoStack = [];
     let draggedPayload = null;
-    let lanChannel = null;
-    let wsSocket = null;
     let deferredInstallPrompt = null;
 
     function cloneStateSnapshot() {
@@ -846,14 +875,13 @@
     }
 
     function getRarity(id) {
-      return state.rarities.find(r => r.id === id) || state.rarities[0] || { name: 'Comum', color: '#9ca3af' };
+      return state.rarities.find(r => r.id === id) || state.rarities[0] || { name: 'Comum', color: '#9ca3af', tier: 'I' };
     }
 
     function getCategory(id) {
       return state.categories.find(c => c.id === id) || state.categories[state.categories.length - 1] || { name: 'Geral', icon: '❖', color: '#d4a14a' };
     }
 
-    // --- Notifications & Confirmations ---
     function toast(message, canUndo = false) {
       const container = document.getElementById('toastContainer');
       const el = document.createElement('div');
@@ -894,7 +922,6 @@
       return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
 
-    // --- Theme ---
     function applyTheme() {
       const t = state.theme;
       const body = document.body;
@@ -914,7 +941,6 @@
       }
     }
 
-    // --- Weight & Equipment Attributes ---
     function calculateWeight(char) {
       const bagWeight = (char.items || []).reduce((sum, it) => sum + (Number(it.weight) || 0) * (Number(it.quantity) || 1), 0);
       const eqWeight = Object.values(char.equipment || {}).reduce((sum, it) => sum + (it ? (Number(it.weight) || 0) * (Number(it.quantity) || 1) : 0), 0);
@@ -927,9 +953,7 @@
         const [k, v] = part.split(':').map(s => s?.trim());
         if (!k || !v) return;
         const num = parseFloat(v.replace(/[^\d.-]/g, ''));
-        if (!Number.isNaN(num)) {
-          result[k] = (result[k] || 0) + num;
-        }
+        if (!Number.isNaN(num)) result[k] = (result[k] || 0) + num;
       });
       return result;
     }
@@ -939,14 +963,11 @@
       Object.values(char.equipment || {}).forEach(item => {
         if (!item) return;
         const parsed = parseStatsString(item.statsText || '');
-        Object.entries(parsed).forEach(([k, v]) => {
-          totals[k] = (totals[k] || 0) + v;
-        });
+        Object.entries(parsed).forEach(([k, v]) => { totals[k] = (totals[k] || 0) + v; });
       });
       return totals;
     }
 
-    // --- Rendering ---
     function renderAll() {
       const char = getChar();
       if (!char) return;
@@ -1007,7 +1028,6 @@
         </button>
       `).join('');
 
-      // Filters
       const catSel = document.getElementById('filterCategory');
       const prevCat = catSel.value;
       catSel.innerHTML = `<option value="">Todas as categorias</option>` + state.categories.map(c => `<option value="${c.id}">${c.icon} ${escapeHtml(c.name)}</option>`).join('');
@@ -1084,7 +1104,6 @@
         return;
       }
 
-      // Grid Mode
       const slotsCount = isFiltered ? Math.max(filtered.length, 8) : (activeBag?.capacity || 24);
       const slotMap = new Map();
       (isFiltered ? filtered : bagItems).forEach((it, idx) => {
@@ -1184,98 +1203,137 @@
     }
 
     function renderEquipment(char) {
-      const grid = document.getElementById('equipmentSlotsGrid');
-      grid.innerHTML = (char.equipSlots || []).map(slot => {
-        const equipped = char.equipment?.[slot.id];
-        const rar = equipped ? getRarity(equipped.rarityId) : null;
-        return `
-          <div class="rpg-slot rounded-xl p-3 flex flex-col items-center justify-between min-h-[126px] cursor-pointer"
-               data-equip-slot="${slot.id}" style="border-color:${rar ? rar.color : 'var(--border-slot)'};"
-               onclick="handleEquipSlotClick('${slot.id}')">
-            <div class="text-[11px] font-display font-semibold text-center" style="color:var(--text-muted);">${slot.icon} ${escapeHtml(slot.label)}</div>
-            ${equipped ? `
-              <div draggable="true" data-equip-drag="${slot.id}" class="my-1.5 text-center">
-                <div class="text-2xl">${renderItemVisual(equipped)}</div>
-                <div class="text-xs font-bold line-clamp-1" style="color:${rar.color}">${escapeHtml(equipped.name)}</div>
-              </div>
-              <span class="text-[10px] text-amber-300">Clique p/ desequipar</span>
-            ` : `
-              <div class="text-2xl opacity-35 my-2">${slot.icon}</div>
-              <span class="text-[10px]" style="color:var(--text-muted)">Vazio</span>
-            `}
-          </div>`;
-      }).join('');
+  const grid = document.getElementById('equipmentSlotsGrid');
+  const slots = char.equipSlots || [];
 
-      document.querySelectorAll('[data-equip-drag]').forEach(el => {
-        el.addEventListener('dragstart', e => {
-          e.stopPropagation();
-          draggedPayload = { source: 'equipment', slotId: el.dataset.equipDrag };
-        });
-      });
+  grid.innerHTML = slots.map((slot) => {
+    const equipped = char.equipment?.[slot.id];
+    const rar = equipped ? getRarity(equipped.rarityId) : null;
+    const posStyle = (slot.col && slot.row) ? `grid-column: ${slot.col}; grid-row: ${slot.row};` : '';
+    const tierLabel = rar?.tier || (equipped?.level ? `T${equipped.level}` : '');
 
-      document.querySelectorAll('[data-equip-slot]').forEach(el => {
-        el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag-over'); });
-        el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
-        el.addEventListener('drop', async e => {
-          e.preventDefault();
-          el.classList.remove('drag-over');
-          if (!draggedPayload || draggedPayload.source !== 'inventory') return;
-          await equipInventoryItem(draggedPayload.itemId, el.dataset.equipSlot);
-          draggedPayload = null;
-        });
-      });
+    return `
+      <div class="albion-slot ${equipped ? 'equipped' : ''}"
+           data-equip-slot="${slot.id}"
+           style="${posStyle} --slot-rarity: ${rar ? rar.color : 'var(--border-slot)'};"
+           onclick="handleEquipSlotClick('${slot.id}')">
+        ${equipped && tierLabel ? `<span class="albion-tier-badge">${escapeHtml(tierLabel)}</span>` : ''}
+        <div class="text-[10px] font-display font-semibold uppercase tracking-wide text-center" style="color:var(--text-muted);">${escapeHtml(slot.label)}</div>
+        ${equipped ? `
+          <div draggable="true" data-equip-drag="${slot.id}" class="my-1 text-center w-full flex flex-col items-center">
+            <div class="albion-item-visual">${renderItemVisual(equipped)}</div>
+            <div class="text-[11px] font-bold line-clamp-1 mt-1" style="color:${rar.color}">${escapeHtml(equipped.name)}</div>
+          </div>
+          <span class="albion-qty-badge">x${equipped.quantity || 1}</span>
+        ` : `
+          <div class="albion-item-visual opacity-35">${slot.icon || '❖'}</div>
+          <span class="text-[10px]" style="color:var(--text-muted)">Vazio</span>
+        `}
+      </div>`;
+  }).join('');
 
-      const totals = calculateEquippedStats(char);
-      const statsEntries = Object.entries(totals);
-      document.getElementById('equippedStatsList').innerHTML = statsEntries.length
-        ? statsEntries.map(([k, v]) => `<div class="flex justify-between rpg-slot rounded-lg px-3 py-1.5"><span>${escapeHtml(k)}</span><strong class="text-amber-300">${v >= 0 ? '+' : ''}${v}</strong></div>`).join('')
-        : `<p class="text-xs" style="color:var(--text-muted)">Configure atributos no formato "Ataque: +10, Defesa: +5" ao criar itens para somar aqui.</p>`;
+  document.querySelectorAll('[data-equip-drag]').forEach(el => {
+    el.addEventListener('dragstart', e => {
+      e.stopPropagation();
+      draggedPayload = { source: 'equipment', slotId: el.dataset.equipDrag };
+    });
+  });
 
-      const eqList = document.getElementById('equippableItemsList');
-      eqList.innerHTML = (char.items || []).length ? char.items.map(it => `
-        <div class="rpg-slot rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-xs">
-          <span class="truncate">${renderItemVisual(it)} <strong>${escapeHtml(it.name)}</strong></span>
-          <select onchange="equipInventoryItem('${it.id}', this.value)" class="rpg-panel rounded px-2 py-1" style="color:var(--text-main);">
-            <option value="">Equipar em...</option>
-            ${(char.equipSlots || []).map(s => `<option value="${s.id}">${escapeHtml(s.label)}</option>`).join('')}
-          </select>
-        </div>
-      `).join('') : `<p class="text-xs" style="color:var(--text-muted)">Adicione itens ao inventário para equipar.</p>`;
-    }
+  document.querySelectorAll('[data-equip-slot]').forEach(el => {
+    el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag-over'); });
+    el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+    el.addEventListener('drop', async e => {
+      e.preventDefault();
+      el.classList.remove('drag-over');
+      if (!draggedPayload || draggedPayload.source !== 'inventory') return;
+      await equipInventoryItem(draggedPayload.itemId, el.dataset.equipSlot);
+      draggedPayload = null;
+    });
+  });
 
-    async function equipInventoryItem(itemId, slotId) {
-      if (!slotId) return;
-      const char = getChar();
-      const idx = char.items.findIndex(i => i.id === itemId);
-      if (idx === -1) return;
-      pushUndo('Equipar item');
-      const item = char.items[idx];
-      char.items.splice(idx, 1);
+  const totals = calculateEquippedStats(char);
+  const statsEntries = Object.entries(totals);
+  document.getElementById('equippedStatsList').innerHTML = statsEntries.length
+    ? statsEntries.map(([k, v]) => `<div class="flex justify-between rpg-slot rounded-lg px-3 py-1.5"><span>${escapeHtml(k)}</span><strong class="text-amber-300">${v >= 0 ? '+' : ''}${v}</strong></div>`).join('')
+    : `<p class="text-xs" style="color:var(--text-muted)">Configure atributos no formato "Ataque: +10, Defesa: +5" ao criar itens para somar aqui.</p>`;
 
-      const previous = char.equipment[slotId];
-      if (previous) {
-        previous.bagId = char.bags[char.activeBagIndex]?.id || char.bags[0].id;
-        previous.slotIndex = findFreeSlot(char, previous.bagId);
-        char.items.push(previous);
-      }
-      char.equipment[slotId] = item;
-      toast(`Equipado: ${item.name}`, true);
-      await persistAndRender();
-    }
+  const eqList = document.getElementById('equippableItemsList');
+  eqList.innerHTML = (char.items || []).length ? char.items.map(it => `
+    <div class="rpg-slot rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-xs">
+      <span class="truncate">${renderItemVisual(it)} <strong>${escapeHtml(it.name)}</strong></span>
+      <select onchange="equipInventoryItem('${it.id}', this.value)" class="equip-select rounded px-2 py-1" style="color:#111111;background:#f4ead7;">
+        <option value="">Equipar em...</option>
+        ${(char.equipSlots || []).map(s => `<option value="${s.id}">${escapeHtml(s.label)}</option>`).join('')}
+      </select>
+    </div>
+  `).join('') : `<p class="text-xs" style="color:var(--text-muted)">Adicione itens ao inventário para equipar.</p>`;
+}
 
-    async function handleEquipSlotClick(slotId) {
-      const char = getChar();
-      const item = char.equipment?.[slotId];
-      if (!item) return;
-      pushUndo('Desequipar item');
-      const bagId = char.bags[char.activeBagIndex]?.id || char.bags[0].id;
-      item.bagId = bagId;
-      item.slotIndex = findFreeSlot(char, bagId);
-      char.items.push(item);
-      delete char.equipment[slotId];
-      toast(`Desequipado: ${item.name}`, true);
-      await persistAndRender();
-    }
+function canEquipInSlot(item, slotId) {
+  const cat = String(item?.category || item?.type || '').toLowerCase();
+  const name = String(item?.name || '').toLowerCase();
+  const text = `${cat} ${name}`;
+
+  const rules = {
+    bag: /bolsa|mochila|bag|sacola|capacidade|espa[çc]os/,
+    head: /elmo|capacete|capuz|chap[eé]u|coroa|cabe[çc]a|head|helm/,
+    necklace: /colar|amuleto|medalh[aã]o|pingente|necklace|amulet/,
+    main_hand: /espada|adaga|machado|lan[çc]a|arco|cajado|clava|martelo|arma|sword|dagger|staff/,
+    chest: /peitoral|armadura|t[uú]nica|roupa|casaco|coura[çc]a|chest|armor/,
+    off_hand: /escudo|broquel|grim[oó]rio|tomo|tocha|foco|secund[aá]ria|shield|off.?hand/,
+    rings: /anel|alian[çc]a|sinete|ring/,
+    feet: /bota|sapatilha|greva|cal[çc]ado|p[eé]s|boots|shoes/,
+    pet_mount: /pet|montaria|cavalo|lobo|grifo|companheiro|mount|familiar/
+  };
+
+  if (!rules[slotId]) return true;
+  if (/po[çc][aã]o|elixir|comida|sopa|p[aã]o|carne|consum[ií]vel/.test(text)) return false;
+  return rules[slotId].test(text);
+}
+
+async function equipInventoryItem(itemId, slotId) {
+  if (!slotId) return;
+  const char = getChar();
+  const idx = char.items.findIndex(i => i.id === itemId);
+  if (idx === -1) return;
+  const item = char.items[idx];
+
+  if (!canEquipInSlot(item, slotId)) {
+    const slotLabel = (char.equipSlots || []).find(s => s.id === slotId)?.label || slotId;
+    return toast(`"${item.name}" não pode ser equipado em ${slotLabel}.`);
+  }
+
+  pushUndo('Equipar item');
+  char.items.splice(idx, 1);
+
+  const previous = char.equipment[slotId];
+  if (previous) {
+    previous.bagId = char.bags[char.activeBagIndex]?.id || char.bags[0].id;
+    previous.slotIndex = findFreeSlot(char, previous.bagId);
+    char.items.push(previous);
+  }
+  char.equipment[slotId] = item;
+  syncEquippedBagCapacity(char);
+  toast(`Equipado: ${item.name}`, true);
+  await persistAndRender();
+}
+
+
+async function handleEquipSlotClick(slotId) {
+  const char = getChar();
+  const item = char.equipment?.[slotId];
+  if (!item) return;
+  pushUndo('Desequipar item');
+  const bagId = char.bags[char.activeBagIndex]?.id || char.bags[0].id;
+  item.bagId = bagId;
+  item.slotIndex = findFreeSlot(char, bagId);
+  char.items.push(item);
+  delete char.equipment[slotId];
+  syncEquippedBagCapacity(char);
+  toast(`Desequipado: ${item.name}`, true);
+  await persistAndRender();
+}
+
 
     function findFreeSlot(char, bagId) {
       const used = new Set((char.items || []).filter(i => i.bagId === bagId).map(i => i.slotIndex));
@@ -1329,12 +1387,25 @@
           <div class="text-xs line-clamp-2">${escapeHtml(selectedItem.description || 'Sem descrição.')}</div>
         `;
       } else {
-        preview.innerHTML = `<span class="text-xs" style="color:var(--text-muted)">Crie ou importe um item para compartilhar.</span>`;
+        preview.innerHTML = `<span class="text-xs" style="color:var(--text-muted)">Crie ou importe um item para partilhar.</span>`;
       }
 
-      renderShareSubTab(selectedItem);
+      const code = selectedItem ? encodeItemCode(selectedItem) : '';
+      document.getElementById('shareSubContent').innerHTML = `
+        <div class="space-y-2.5">
+          <label class="text-xs font-display font-bold">Código Único do Item</label>
+          <div class="flex gap-2">
+            <input readonly value="${escapeHtml(code)}" class="rpg-panel flex-1 rounded-lg px-3 py-2 text-xs font-mono" style="color:var(--text-main);" />
+            <button onclick="copyShareCode('${escapeHtml(code)}')" class="rpg-btn rounded-lg px-3 py-2 text-xs">Copiar</button>
+          </div>
+          <label class="text-xs font-display font-bold block pt-2">Importar por Código</label>
+          <div class="flex gap-2">
+            <input id="importCodeInput" type="text" placeholder="Cole o código aqui..." class="rpg-panel flex-1 rounded-lg px-3 py-2 text-xs" style="color:var(--text-main);" />
+            <button onclick="importFromCodeOrJson(document.getElementById('importCodeInput').value)" class="rpg-btn-ghost rounded-lg px-3 py-2 text-xs font-semibold">Importar</button>
+          </div>
+        </div>
+      `;
 
-      // Trade
       document.getElementById('tradeConfirmA').checked = state.trade.confirmA;
       document.getElementById('tradeConfirmB').checked = state.trade.confirmB;
       document.getElementById('tradeNameB').value = state.trade.nameB;
@@ -1352,122 +1423,26 @@
     }
 
     function encodeItemCode(item) {
-      const json = JSON.stringify(item);
-      return btoa(unescape(encodeURIComponent(json)));
-    }
+  const cleanItem = { ...item };
+  const json = JSON.stringify(cleanItem);
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
 
-    function decodeItemCode(code) {
-      const json = decodeURIComponent(escape(atob(code.trim())));
-      return JSON.parse(json);
-    }
+function decodeItemCode(code) {
+  let clean = String(code || '').trim().replace(/\s+/g, '');
+  clean = clean.replace(/-/g, '+').replace(/_/g, '/');
+  while (clean.length % 4) clean += '=';
+  const bin = atob(clean);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const json = new TextDecoder().decode(bytes);
+  return JSON.parse(json);
+}
 
-    function renderShareSubTab(item) {
-      document.querySelectorAll('.share-sub').forEach(b => {
-        b.className = `share-sub rounded-lg px-3 py-1.5 text-xs font-semibold ${b.dataset.sub === state.shareSubTab ? 'rpg-btn' : 'rpg-btn-ghost'}`;
-      });
-      const box = document.getElementById('shareSubContent');
-      const sub = state.shareSubTab;
 
-      if (sub === 'lan') {
-        box.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="font-display font-bold text-sm">Sala Local: <span style="color:var(--accent)">${escapeHtml(state.lanRoom.code)}</span></div>
-              <p class="text-xs" style="color:var(--text-muted)">Funciona em tempo real entre abas do mesmo navegador (BroadcastChannel) e aceita WebSocket opcional para LAN.</p>
-            </div>
-            <button onclick="sendItemLan()" class="rpg-btn rounded-lg px-3.5 py-2 text-xs">Enviar Item na Sala</button>
-          </div>
-          <div class="flex gap-2">
-            <input id="wsEndpointInput" type="text" value="${escapeHtml(state.lanRoom.wsUrl || '')}" placeholder="wss://servidor-lan.local:8080 (opcional)" class="rpg-panel flex-1 rounded-lg px-3 py-2 text-xs" style="color:var(--text-main);" />
-            <button onclick="connectWsLan()" class="rpg-btn-ghost rounded-lg px-3 py-2 text-xs font-semibold">Conectar WS</button>
-          </div>
-          <div class="space-y-1.5 max-h-40 overflow-y-auto">
-            ${(state.lanRoom.messages || []).map(m => `
-              <div class="rpg-panel rounded-lg px-3 py-2 text-xs flex items-center justify-between gap-2">
-                <span>Recebido: <strong>${escapeHtml(m.item?.name || 'Item')}</strong> (x${m.item?.quantity || 1})</span>
-                <button onclick="acceptLanItem('${m.id}')" class="rpg-btn rounded px-2.5 py-1">Aceitar</button>
-              </div>
-            `).join('') || `<p class="text-xs" style="color:var(--text-muted)">Aguardando pacotes na sala...</p>`}
-          </div>
-        `;
-      } else if (sub === 'bt') {
-        const supported = typeof navigator !== 'undefined' && 'bluetooth' in navigator;
-        box.innerHTML = `
-          <div class="space-y-2">
-            <h3 class="font-display font-bold text-sm">Compartilhamento via Web Bluetooth</h3>
-            <p class="text-xs" style="color:var(--text-muted)">${supported
-              ? 'Seu navegador oferece suporte experimental a Web Bluetooth. Requer dispositivo GATT compatível e HTTPS.'
-              : 'Este navegador ou dispositivo não oferece suporte a Web Bluetooth API. Utilize QR Code, Código de Compartilhamento, Rede Local ou JSON.'
-            }</p>
-            <button onclick="triggerBluetoothShare()" class="rpg-btn rounded-lg px-4 py-2 text-xs">Buscar Dispositivo Bluetooth</button>
-          </div>
-        `;
-      } else if (sub === 'qr') {
-        const payload = item ? JSON.stringify({ name: item.name, quantity: item.quantity || 1, rarityId: item.rarityId, categoryId: item.categoryId, icon: item.icon || '⚔️' }) : '';
-        box.innerHTML = `
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-            <div class="flex flex-col items-center gap-2">
-              ${item ? buildSvgQrPlaceholder(payload) : '<p class="text-xs">Selecione um item</p>'}
-              <span class="text-[11px]" style="color:var(--text-muted)">QR visual do item selecionado</span>
-            </div>
-            <div class="space-y-2">
-              <div class="font-display font-bold text-sm">Importar via Código / Leitor</div>
-              <button onclick="scanQrCamera()" class="rpg-btn-ghost w-full rounded-lg py-2 text-xs font-semibold">📷 Tentar Câmera (BarcodeDetector)</button>
-              <textarea id="qrPasteInput" rows="3" placeholder="Cole aqui o código de compartilhamento ou JSON do item..." class="rpg-panel w-full rounded-lg p-2 text-xs" style="color:var(--text-main);"></textarea>
-              <button onclick="importFromCodeOrJson(document.getElementById('qrPasteInput').value)" class="rpg-btn w-full rounded-lg py-2 text-xs">Pré-visualizar e Importar</button>
-            </div>
-          </div>
-        `;
-      } else if (sub === 'code') {
-        const code = item ? encodeItemCode(item) : '';
-        box.innerHTML = `
-          <div class="space-y-2.5">
-            <label class="text-xs font-display font-bold">Código Único do Item</label>
-            <div class="flex gap-2">
-              <input readonly value="${escapeHtml(code)}" class="rpg-panel flex-1 rounded-lg px-3 py-2 text-xs font-mono" style="color:var(--text-main);" />
-              <button onclick="copyShareCode('${escapeHtml(code)}')" class="rpg-btn rounded-lg px-3 py-2 text-xs">Copiar</button>
-            </div>
-            <label class="text-xs font-display font-bold block pt-2">Importar por Código</label>
-            <div class="flex gap-2">
-              <input id="importCodeInput" type="text" placeholder="Cole o código aqui..." class="rpg-panel flex-1 rounded-lg px-3 py-2 text-xs" style="color:var(--text-main);" />
-              <button onclick="importFromCodeOrJson(document.getElementById('importCodeInput').value)" class="rpg-btn-ghost rounded-lg px-3 py-2 text-xs font-semibold">Importar</button>
-            </div>
-          </div>
-        `;
-      } else {
-        box.innerHTML = `
-          <div class="space-y-3">
-            <div class="flex flex-wrap gap-2">
-              <button onclick="exportSelectedItemJson()" class="rpg-btn-ghost rounded-lg px-3 py-2 text-xs font-semibold">Exportar Item (JSON)</button>
-              <button onclick="exportInventoryJson()" class="rpg-btn-ghost rounded-lg px-3 py-2 text-xs font-semibold">Exportar Inventário Completo</button>
-              <button onclick="exportFullBackupJson()" class="rpg-btn rounded-lg px-3 py-2 text-xs font-semibold">Backup Completo (Todos Personagens)</button>
-              <label class="rpg-btn rounded-lg px-3 py-2 text-xs cursor-pointer">
-                Importar JSON / Backup
-                <input type="file" accept=".json,application/json" onchange="handleJsonImportFile(event)" class="hidden" />
-              </label>
-            </div>
-            <p class="text-xs" style="color:var(--text-muted)">Compatível com itens avulsos, inventários de personagem e backups completos do Grimório.</p>
-          </div>
-        `;
-      }
-    }
-
-    function buildSvgQrPlaceholder(text) {
-      // Deterministic decorative matrix SVG representing the payload for quick visual sharing
-      let hash = 0;
-      for (let i = 0; i < text.length; i++) hash = ((hash << 5) - hash) + text.charCodeAt(i);
-      const size = 15;
-      let rects = '';
-      for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-          const isFinder = (x < 3 && y < 3) || (x >= size - 3 && y < 3) || (x < 3 && y >= size - 3);
-          const bit = isFinder ? ((x === 0 || x === 2 || y === 0 || y === 2 || (x === 1 && y === 1)) ? 1 : 0)
-            : (Math.abs((hash + x * 31 + y * 17) % 3) === 0 ? 1 : 0);
-          if (bit) rects += `<rect x="${x * 10 + 10}" y="${y * 10 + 10}" width="10" height="10" fill="#120e0b"/>`;
-        }
-      }
-      return `<svg width="170" height="170" viewBox="0 0 170 170" class="rounded-xl bg-[#fbf6ec] p-1 border" style="border-color:var(--border-frame)">${rects}</svg>`;
-    }
 
     function renderCharacters(char) {
       document.getElementById('charactersList').innerHTML = state.characters.map(c => `
@@ -1514,7 +1489,6 @@
       `).join('');
     }
 
-    // --- Item Modal & Actions ---
     function openItemModal(item = null) {
       const modal = document.getElementById('itemModal');
       document.getElementById('itemModalTitle').textContent = item ? 'Editar Item' : 'Criar Item Personalizado';
@@ -1622,64 +1596,6 @@
       await persistAndRender();
     };
 
-    // --- Sharing & Trade Helpers ---
-    window.sendItemLan = function() {
-      const char = getChar();
-      const itemId = document.getElementById('shareItemSelect').value;
-      const item = char.items.find(i => i.id === itemId);
-      if (!item) return toast('Selecione um item para enviar.');
-      const payload = { type: 'SHARE_ITEM', room: state.lanRoom.code, item: structuredClone(item) };
-      lanChannel?.postMessage(payload);
-      if (wsSocket && wsSocket.readyState === WebSocket.OPEN) wsSocket.send(JSON.stringify(payload));
-      toast(`Item "${item.name}" enviado na sala ${state.lanRoom.code}.`);
-    };
-
-    window.connectWsLan = function() {
-      const url = document.getElementById('wsEndpointInput').value.trim();
-      state.lanRoom.wsUrl = url;
-      if (!url) return toast('Informe um endereço ws:// ou wss:// opcional.');
-      try {
-        wsSocket = new WebSocket(url);
-        wsSocket.onopen = () => toast('Conectado ao servidor WebSocket LAN.');
-        wsSocket.onmessage = (ev) => {
-          try {
-            const data = JSON.parse(ev.data);
-            if (data.type === 'SHARE_ITEM' && data.item) {
-              state.lanRoom.messages.unshift({ id: uid(), item: data.item });
-              renderShareAndTrade(getChar());
-              toast(`Novo item recebido via WebSocket: ${data.item.name}`);
-            }
-          } catch {}
-        };
-        wsSocket.onerror = () => toast('Não foi possível conectar ao WebSocket (modo offline/LAN local ativo).');
-      } catch { toast('URL WebSocket inválida.'); }
-    };
-
-    window.acceptLanItem = async function(msgId) {
-      const idx = state.lanRoom.messages.findIndex(m => m.id === msgId);
-      if (idx === -1) return;
-      const msg = state.lanRoom.messages[idx];
-      state.lanRoom.messages.splice(idx, 1);
-      await importItemObject(msg.item);
-    };
-
-    window.triggerBluetoothShare = async function() {
-      if (!navigator.bluetooth) return toast('Web Bluetooth não suportado neste navegador/dispositivo.');
-      try {
-        await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
-        toast('Dispositivo Bluetooth selecionado.');
-      } catch {
-        toast('Seleção Bluetooth cancelada ou bloqueada pelo navegador.');
-      }
-    };
-
-    window.scanQrCamera = async function() {
-      if (!('BarcodeDetector' in window)) {
-        return toast('Leitor nativo indisponível neste navegador. Cole o código no campo ao lado.');
-      }
-      toast('Use um app de câmera ou cole o código QR decodificado no campo de importação.');
-    };
-
     window.copyShareCode = async function(code) {
       if (!code) return;
       try { await navigator.clipboard.writeText(code); toast('Código copiado!'); }
@@ -1687,100 +1603,53 @@
     };
 
     window.importFromCodeOrJson = async function(raw) {
-      if (!raw || !raw.trim()) return toast('Cole um código ou JSON válido.');
-      try {
-        let obj;
-        const trimmed = raw.trim();
-        if (trimmed.startsWith('{')) obj = JSON.parse(trimmed);
-        else obj = decodeItemCode(trimmed);
-        if (!obj || !obj.name) throw new Error('Item inválido');
-        await importItemObject(obj);
-      } catch {
-        toast('Código ou JSON inválido.');
-      }
-    };
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return toast('Cole um código válido.');
 
-    async function importItemObject(obj) {
-      const char = getChar();
-      pushUndo('Importar item');
-      const bagId = char.bags[char.activeBagIndex]?.id || char.bags[0].id;
-      const copy = {
-        ...obj,
-        id: uid(),
-        bagId,
-        slotIndex: findFreeSlot(char, bagId),
-        quantity: Number(obj.quantity) || 1
-      };
-      char.items.push(copy);
-      toast(`Item "${copy.name}" adicionado ao inventário!`, true);
-      await persistAndRender();
-    }
+  let obj = null;
+  try {
+    obj = trimmed.startsWith('{') ? JSON.parse(trimmed) : decodeItemCode(trimmed);
+  } catch (err) {
+    console.warn('Falha ao decodificar código:', err);
+    return toast('Código inválido ou incompleto. Verifique se copiou por inteiro.');
+  }
 
-    window.exportSelectedItemJson = function() {
-      const itemId = document.getElementById('shareItemSelect').value;
-      const item = getChar().items.find(i => i.id === itemId);
-      if (!item) return toast('Selecione um item.');
-      downloadJson(`item-${item.name.toLowerCase().replace(/\s+/g, '-')}.json`, item);
-    };
+  if (!obj || typeof obj !== 'object' || !obj.name) {
+    return toast('Código decodificado não contém um item válido.');
+  }
 
-    window.exportInventoryJson = function() {
-      const char = getChar();
-      downloadJson(`inventario-${char.name.toLowerCase().replace(/\s+/g, '-')}.json`, char);
-    };
+  await importItemObject(obj);
+  const input = document.getElementById('importCodeInput');
+  if (input) input.value = '';
+};
 
-    window.exportFullBackupJson = function() {
-      downloadJson(`rpg-inventory-backup-${new Date().toISOString().slice(0, 10)}.json`, state);
-    };
+async function importItemObject(obj) {
+  const char = getChar();
+  const bags = char.bags || [];
+  const bag = bags[char.activeBagIndex] || bags[0];
+  if (!bag) return toast('Nenhuma bolsa disponível para receber o item.');
 
-    function downloadJson(filename, data) {
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast(`Exportado: ${filename}`);
-    }
+  const bagItemsCount = (char.items || []).filter(i => i.bagId === bag.id).length;
+  if (bagItemsCount >= (bag.capacity || 500)) {
+    return toast(`A bolsa "${bag.name}" atingiu o limite de ${bag.capacity} espaços.`);
+  }
 
-    window.handleJsonImportFile = async function(ev) {
-      const file = ev.target.files?.[0];
-      if (!file) return;
-      try {
-        const parsed = JSON.parse(await file.text());
-        pushUndo('Importar JSON');
-        if (Array.isArray(parsed.characters)) {
-          state.characters = parsed.characters;
-          state.activeCharacterId = parsed.activeCharacterId || parsed.characters[0]?.id;
-          if (parsed.categories) state.categories = parsed.categories;
-          if (parsed.rarities) state.rarities = parsed.rarities;
-          if (parsed.theme) state.theme = parsed.theme;
-          toast('Backup completo restaurado!', true);
-        } else if (Array.isArray(parsed.items)) {
-          const importedChar = { ...parsed, id: uid() };
-          state.characters.push(importedChar);
-          state.activeCharacterId = importedChar.id;
-          toast(`Inventário "${importedChar.name}" importado!`, true);
-        } else if (parsed.name) {
-          await importItemObject(parsed);
-          return;
-        }
-        await persistAndRender();
-      } catch {
-        toast('Arquivo JSON inválido.');
-      }
-      ev.target.value = '';
-    };
+  pushUndo('Importar item');
+  const copy = {
+    ...obj,
+    id: uid(),
+    bagId: bag.id,
+    slotIndex: findFreeSlot(char, bag.id),
+    quantity: Math.max(1, Number(obj.quantity) || 1)
+  };
+  char.items.push(copy);
+  toast(`Item "${copy.name}" adicionado ao inventário!`, true);
+  await persistAndRender();
+}
 
-    window.removeTradeOfferA = async function(idx) {
-      state.trade.offerA.splice(idx, 1);
-      await persistAndRender();
-    };
-    window.removeTradeOfferB = async function(idx) {
-      state.trade.offerB.splice(idx, 1);
-      await persistAndRender();
-    };
 
+    window.removeTradeOfferA = async function(idx) { state.trade.offerA.splice(idx, 1); await persistAndRender(); };
+    window.removeTradeOfferB = async function(idx) { state.trade.offerB.splice(idx, 1); await persistAndRender(); };
     window.deleteCategory = async function(id) {
       if (state.categories.length <= 1) return toast('Mantenha ao menos uma categoria.');
       state.categories = state.categories.filter(c => c.id !== id);
@@ -1792,7 +1661,6 @@
       await persistAndRender();
     };
 
-    // --- PWA Setup ---
     function setupPwa() {
       const manifest = {
         name: 'RPG Inventory',
@@ -1841,7 +1709,6 @@
       }
     }
 
-    // --- Event Listeners ---
     function bindEvents() {
       document.querySelectorAll('.nav-tab').forEach(btn => {
         btn.onclick = () => { state.activeTab = btn.dataset.tab; persistAndRender(); };
@@ -1902,17 +1769,13 @@
           favorite: existingId ? Boolean(char.items.find(i => i.id === existingId)?.favorite) : false
         };
 
-        if (existingId) {
-          char.items = char.items.map(i => i.id === existingId ? payload : i);
-        } else {
-          char.items.push(payload);
-        }
+        if (existingId) char.items = char.items.map(i => i.id === existingId ? payload : i);
+        else char.items.push(payload);
         document.getElementById('itemModal').classList.add('hidden');
         toast(existingId ? 'Item atualizado!' : 'Item criado!', true);
         await persistAndRender();
       };
 
-      // Bags & filters
       document.getElementById('bagsBar').onclick = (e) => {
         const btn = e.target.closest('.bag-tab');
         if (!btn) return;
@@ -1933,8 +1796,8 @@
       document.getElementById('btnResizeBag').onclick = async () => {
         const char = getChar();
         const bag = char.bags[char.activeBagIndex];
-        const next = Number(prompt(`Capacidade atual: ${bag.capacity}. Nova capacidade (4 a 120):`, bag.capacity));
-        if (!next || next < 4 || next > 120) return;
+        const next = Number(prompt(`Capacidade atual: ${bag.capacity}. Nova capacidade (4 a 500):`, bag.capacity));
+        if (!next || next < 4 || next > 500) return toast('Indique um valor entre 4 e 500.');
         bag.capacity = next;
         toast(`Capacidade alterada para ${next} espaços.`);
         await persistAndRender();
@@ -1965,7 +1828,6 @@
         b.onclick = () => { state.viewMode = b.dataset.view; persistAndRender(); };
       });
 
-      // Equipment custom slot
       document.getElementById('btnAddEquipSlot').onclick = async () => {
         const label = prompt('Nome do espaço de equipamento (ex: Manto, Relíquia):');
         if (!label) return;
@@ -1973,7 +1835,6 @@
         await persistAndRender();
       };
 
-      // Economy
       document.getElementById('btnAddCurrency').onclick = async () => {
         const name = prompt('Nome da moeda (ex: Estrelas Arcanas):');
         if (!name) return;
@@ -1992,7 +1853,7 @@
         const coin = char.currencies.find(c => c.id === cid);
         if (!coin || !amount) return;
 
-        pushUndo('Transação econômica');
+        pushUndo('Transação económica');
         const isPositive = type === 'add' || type === 'sell';
         const delta = isPositive ? amount : -amount;
         coin.amount = Number((coin.amount + delta).toFixed(2));
@@ -2000,14 +1861,10 @@
         char.transactions.unshift({ id: uid(), label: labelMap[type], delta, symbol: coin.symbol, note, date: Date.now() });
         document.getElementById('txAmount').value = '';
         document.getElementById('txNote').value = '';
-        toast('Transação registrada!', true);
+        toast('Transação registada!', true);
         await persistAndRender();
       };
 
-      // Share & Trade
-      document.querySelectorAll('.share-sub').forEach(b => {
-        b.onclick = () => { state.shareSubTab = b.dataset.sub; renderShareAndTrade(getChar()); };
-      });
       document.getElementById('shareItemSelect').onchange = () => renderShareAndTrade(getChar());
 
       document.getElementById('tradeAddA').onchange = async (e) => {
@@ -2047,7 +1904,6 @@
         const char = getChar();
         pushUndo('Concluir troca');
 
-        // Remove offered items from A safely (no duplication)
         for (const offer of state.trade.offerA) {
           const idx = char.items.findIndex(i => i.id === offer.id);
           if (idx !== -1) {
@@ -2057,7 +1913,6 @@
           }
         }
 
-        // Add received items from B
         const bagId = char.bags[char.activeBagIndex]?.id || char.bags[0].id;
         for (const offer of state.trade.offerB) {
           char.items.push({
@@ -2083,7 +1938,6 @@
         await persistAndRender();
       };
 
-      // Characters
       document.getElementById('btnCreateCharacter').onclick = async () => {
         const name = prompt('Nome do novo personagem:');
         if (!name) return;
@@ -2111,7 +1965,7 @@
       };
 
       document.getElementById('btnDeleteCharacter').onclick = async () => {
-        if (state.characters.length <= 1) return toast('Você precisa manter ao menos um personagem.');
+        if (state.characters.length <= 1) return toast('Tens de manter pelo menos um personagem.');
         const ok = await confirmAction('Excluir Personagem', 'Todo o inventário deste personagem será removido.');
         if (!ok) return;
         state.characters = state.characters.filter(c => c.id !== state.activeCharacterId);
@@ -2120,7 +1974,6 @@
         await persistAndRender();
       };
 
-      // Customization
       document.querySelectorAll('.theme-btn').forEach(b => {
         b.onclick = async () => { state.theme.mode = b.dataset.themeChoice; await persistAndRender(); };
       });
@@ -2148,29 +2001,15 @@
         const name = prompt('Nome da raridade:');
         if (!name) return;
         const color = prompt('Cor HEX:', '#f43f5e') || '#f43f5e';
-        state.rarities.push({ id: uid(), name: name.trim(), color });
+        state.rarities.push({ id: uid(), name: name.trim(), color, tier: 'VII' });
         await persistAndRender();
       };
-
-      // BroadcastChannel for LAN/tab sync
-      if ('BroadcastChannel' in window) {
-        lanChannel = new BroadcastChannel('rpg_inventory_lan_room');
-        lanChannel.onmessage = (ev) => {
-          const msg = ev.data;
-          if (msg?.type === 'SHARE_ITEM' && msg.room === state.lanRoom.code && msg.item) {
-            state.lanRoom.messages.unshift({ id: uid(), item: msg.item });
-            renderShareAndTrade(getChar());
-            toast(`Item recebido na sala LAN: ${msg.item.name}`);
-          }
-        };
-      }
     }
 
-    // --- Boot ---
     (async function init() {
       const saved = await Storage.load();
       if (saved && Array.isArray(saved.characters) && saved.characters.length > 0) {
-        state = { ...DEFAULT_STATE, ...saved };
+        state = { ...DEFAULT_STATE, ...saved, shareSubTab: 'code' };
       } else {
         const initialChar = createDefaultCharacter('Guardião Inicial');
         state.characters = [initialChar];
